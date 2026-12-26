@@ -284,6 +284,14 @@ namespace Shogi.Core
         {
             repetitionTracker.UndoLast();
             MoveCommand lastMove = moveHistory.Pop();
+
+            bool moverWasHuman = !IsVsBot || lastMove.Mover == HumanSide;
+            if (moverWasHuman)
+            {
+                if (lastMove.CapturedPiece != null) saveRepository.RevertCapture();
+                if (lastMove.Promoted) saveRepository.RevertPromotion();
+            }
+
             lastMove.Undo(board, senteKomadai, goteKomadai);
             CurrentTurn = lastMove.Mover;
         }

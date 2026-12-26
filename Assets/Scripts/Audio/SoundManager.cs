@@ -51,7 +51,7 @@ namespace Shogi.Core
         {
             if (IsMuted || clip == null || audioSource == null) return;
             audioSource.pitch = randomizePitch ? Random.Range(0.94f, 1.06f) : 1f;
-            audioSource.PlayOneShot(clip, MasterVolume);
+            audioSource.PlayOneShot(clip, MasterVolume * GameConfig.SfxVolume);
         }
     }
 }

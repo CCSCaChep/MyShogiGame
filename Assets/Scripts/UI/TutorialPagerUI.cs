@@ -1,7 +1,13 @@
+/****************/
+// 202418929
+// Hoàng Chí Kiệt
+/****************/
+
 using System;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using Shogi.Core;
 
 namespace Shogi.UI
 {
@@ -25,6 +31,7 @@ namespace Shogi.UI
         [SerializeField] private Button prevButton;
         [SerializeField] private Button nextButton;
 
+        private readonly ISaveRepository saveRepository = new PlayerPrefsSaveRepository();
         private int currentIndex;
 
         private void Start()
@@ -45,7 +52,9 @@ namespace Shogi.UI
             if (pageNumberText != null) pageNumberText.text = $"{currentIndex + 1}/{pages.Length}";
             if (normalImage != null) { normalImage.sprite = page.normalIcon; normalImage.enabled = page.normalIcon != null; }
             if (promotedImage != null) { promotedImage.sprite = page.promotedIcon; promotedImage.enabled = page.promotedIcon != null; }
-            if (currentIndex == pages.Length - 1) new PlayerPrefsSaveRepository().MarkTutorialCompleted();
+
+            if (currentIndex == pages.Length - 1)
+                saveRepository.MarkTutorialCompleted();
         }
     }
 }

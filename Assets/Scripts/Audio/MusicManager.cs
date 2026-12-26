@@ -139,7 +139,6 @@ namespace Shogi.Core
                 return;
             }
 
-            // Chỉ xoay sang bài nhạc Menu / Gameplay tiếp theo khi thực sự từ trong trận thoát ra
             bool wasInGameplay = inGameplay;
             if (wasInGameplay && gameplayTracks != null && gameplayTracks.Length > 1)
             {
@@ -169,6 +168,7 @@ namespace Shogi.Core
                 TransitionToClip(null);
             }
         }
+
         private int ResolveNextTrackIndex(int fromIndex)
         {
             if (gameplayTracks == null || gameplayTracks.Length <= 1) return 0;
@@ -238,7 +238,7 @@ namespace Shogi.Core
         private void ApplyCurrentVolume()
         {
             if (bgmSource == null) return;
-            bgmSource.volume = Mathf.Clamp01(GameConfig.MasterVolume) * bgmVolumeScale * fadeFactor;
+            bgmSource.volume = Mathf.Clamp01(GameConfig.MasterVolume) * GameConfig.BgmVolume * bgmVolumeScale * fadeFactor;
         }
     }
 }
