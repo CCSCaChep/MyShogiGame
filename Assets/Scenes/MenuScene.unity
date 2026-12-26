@@ -668,7 +668,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &158092025
 RectTransform:
   m_ObjectHideFlags: 0
@@ -690,7 +690,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
+  m_SizeDelta: {x: 256, y: 192}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &164357491
 GameObject:
@@ -935,7 +935,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &199755550
 RectTransform:
   m_ObjectHideFlags: 0
@@ -956,7 +956,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
+  m_SizeDelta: {x: 256, y: 192}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &202397810
 GameObject:
@@ -2868,7 +2868,7 @@ RectTransform:
   m_Father: {fileID: 1099224638}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 20, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -3217,7 +3217,7 @@ RectTransform:
   m_Father: {fileID: 2032785733}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 10, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -3391,7 +3391,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &778479093
 RectTransform:
   m_ObjectHideFlags: 0
@@ -3413,7 +3413,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
+  m_SizeDelta: {x: 256, y: 192}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &787524048
 GameObject:
@@ -5453,6 +5453,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Shogi.UI.MainMenuController
   gameplaySceneName: SampleScene
+  storySceneName: StoryShogiScene
   playButton: {fileID: 519742259}
   playButtonText: {fileID: 271035027}
   confirmPlayOnlyWhenSaved: 1
@@ -5463,6 +5464,7 @@ MonoBehaviour:
   extraButton: {fileID: 1093156241}
   aboutUsButton: {fileID: 365084864}
   quitButton: {fileID: 991028403}
+  secretGameButton: {fileID: 1039301902}
   modalBackdrop: {fileID: 1542060679}
   settingsPanel: {fileID: 158092024}
   achievementPanel: {fileID: 778479092}
@@ -5473,11 +5475,14 @@ MonoBehaviour:
   closeAchievementButton: {fileID: 1541225387}
   closeExtraButton: {fileID: 983797090}
   closeAboutUsButton: {fileID: 910002586}
+  resetRecordsButton: {fileID: 0}
   volumeSlider: {fileID: 2044440793}
   volumeValueText: {fileID: 1553321886}
   soundToggle: {fileID: 0}
   difficultyDropdown: {fileID: 0}
   sideDropdown: {fileID: 0}
+  brightnessSlider: {fileID: 0}
+  brightnessOverlay: {fileID: 0}
 --- !u!4 &1618160278
 Transform:
   m_ObjectHideFlags: 0
@@ -6284,7 +6289,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &2140375655
 RectTransform:
   m_ObjectHideFlags: 0
@@ -6305,7 +6310,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
+  m_SizeDelta: {x: 256, y: 192}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:

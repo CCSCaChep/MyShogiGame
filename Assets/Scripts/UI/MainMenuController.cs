@@ -12,13 +12,15 @@ using Shogi.Core;
 namespace Shogi.UI
 {
     /// <summary>
-    /// Điều phối Menu chính 8 nút, hộp thoại Modal, chỉnh độ sáng, Reset Records và cổng mở khóa Story Mode.
+    /// Điều phối Menu chính 8 nút, các hộp thoại Modal, cài đặt âm lượng/độ sáng,
+    /// Reset thống kê và cổng mở khóa Story Mode.
     /// </summary>
     public sealed class MainMenuController : MonoBehaviour
     {
         private const float ConfirmTimeoutSeconds = 3f;
         private const string BrightnessPrefKey = "SHOGI_BRIGHTNESS_DIM";
 
+        [Header("Scene Names")]
         [SerializeField] private string gameplaySceneName = "SampleScene";
         [SerializeField] private string storySceneName = "StoryShogiScene";
 
@@ -38,10 +40,15 @@ namespace Shogi.UI
         [Header("Modal Backdrop & Sub Panels")]
         [SerializeField] private GameObject modalBackdrop;
         [SerializeField] private GameObject settingsPanel;
+        [SerializeField] private GameObject skinPanel;
         [SerializeField] private GameObject achievementPanel;
         [SerializeField] private GameObject extraPanel;
         [SerializeField] private GameObject aboutUsPanel;
         [SerializeField] private TextMeshProUGUI achievementText;
+
+        [Header("Sub Panel Buttons")]
+        [SerializeField] private Button openSkinButton;
+        [SerializeField] private Button closeSkinButton;
         [SerializeField] private Button closeSettingsButton;
         [SerializeField] private Button closeAchievementButton;
         [SerializeField] private Button closeExtraButton;
@@ -51,9 +58,6 @@ namespace Shogi.UI
         [Header("Settings Controls")]
         [SerializeField] private Slider volumeSlider;
         [SerializeField] private TextMeshProUGUI volumeValueText;
-        [SerializeField] private Toggle soundToggle;
-        [SerializeField] private TMP_Dropdown difficultyDropdown;
-        [SerializeField] private TMP_Dropdown sideDropdown;
         [SerializeField] private Slider brightnessSlider;
         [SerializeField] private Image brightnessOverlay;
 
@@ -87,6 +91,7 @@ namespace Shogi.UI
             }
 
             if (settingsButton != null) settingsButton.onClick.AddListener(() => TogglePanel(settingsPanel));
+            if (openSkinButton != null) openSkinButton.onClick.AddListener(() => TogglePanel(skinPanel));
             if (achievementButton != null) achievementButton.onClick.AddListener(OnClickAchievement);
             if (extraButton != null) extraButton.onClick.AddListener(() => TogglePanel(extraPanel));
             if (aboutUsButton != null) aboutUsButton.onClick.AddListener(() => TogglePanel(aboutUsPanel));
@@ -95,6 +100,7 @@ namespace Shogi.UI
             if (resetRecordsButton != null) resetRecordsButton.onClick.AddListener(OnClickResetRecords);
 
             if (closeSettingsButton != null) closeSettingsButton.onClick.AddListener(CloseAllSubPanels);
+            if (closeSkinButton != null) closeSkinButton.onClick.AddListener(() => TogglePanel(settingsPanel));
             if (closeAchievementButton != null) closeAchievementButton.onClick.AddListener(CloseAllSubPanels);
             if (closeExtraButton != null) closeExtraButton.onClick.AddListener(CloseAllSubPanels);
             if (closeAboutUsButton != null) closeAboutUsButton.onClick.AddListener(CloseAllSubPanels);
@@ -108,21 +114,7 @@ namespace Shogi.UI
                 volumeSlider.onValueChanged.AddListener(OnVolumeChanged);
                 RefreshVolumeText(GameConfig.MasterVolume);
             }
-            if (soundToggle != null)
-            {
-                soundToggle.SetIsOnWithoutNotify(GameConfig.SoundEnabled);
-                soundToggle.onValueChanged.AddListener(OnToggleSound);
-            }
-            if (difficultyDropdown != null)
-            {
-                difficultyDropdown.SetValueWithoutNotify((int)GameConfig.Difficulty);
-                difficultyDropdown.onValueChanged.AddListener(val => GameConfig.Difficulty = (BotDifficulty)val);
-            }
-            if (sideDropdown != null)
-            {
-                sideDropdown.SetValueWithoutNotify((int)GameConfig.PlayerSidePref);
-                sideDropdown.onValueChanged.AddListener(val => GameConfig.PlayerSidePref = (SidePreference)val);
-            }
+
             if (brightnessSlider != null)
             {
                 float savedDim = PlayerPrefs.GetFloat(BrightnessPrefKey, 0f);
@@ -130,6 +122,19 @@ namespace Shogi.UI
                 ApplyBrightness(savedDim);
                 brightnessSlider.onValueChanged.AddListener(ApplyBrightness);
             }
+        }
+
+        private void OnVolumeChanged(float value)
+        {
+            GameConfig.MasterVolume = value;
+            RefreshVolumeText(value);
+        }
+
+        private void RefreshVolumeText(float volume)
+        {
+            if (volumeValueText == null) return;
+            int percent = Mathf.RoundToInt(volume * 100f);
+            volumeValueText.text = percent <= 0 ? "MUTED" : $"{percent}%";
         }
 
         private void ApplyBrightness(float dimValue)
@@ -140,27 +145,6 @@ namespace Shogi.UI
 
             if (brightnessOverlay != null)
                 brightnessOverlay.color = new Color(0f, 0f, 0f, dimValue * 0.6f);
-        }
-
-        private void OnVolumeChanged(float value)
-        {
-            GameConfig.MasterVolume = value;
-            RefreshVolumeText(value);
-            if (soundToggle != null) soundToggle.SetIsOnWithoutNotify(GameConfig.SoundEnabled);
-        }
-
-        private void OnToggleSound(bool enabled)
-        {
-            GameConfig.SoundEnabled = enabled;
-            if (volumeSlider != null) volumeSlider.SetValueWithoutNotify(GameConfig.MasterVolume);
-            RefreshVolumeText(GameConfig.MasterVolume);
-        }
-
-        private void RefreshVolumeText(float volume)
-        {
-            if (volumeValueText == null) return;
-            int percent = Mathf.RoundToInt(volume * 100f);
-            volumeValueText.text = percent <= 0 ? "MUTED" : $"{percent}%";
         }
 
         private void OnClickPlayNew()
@@ -247,6 +231,7 @@ namespace Shogi.UI
         {
             if (modalBackdrop != null) modalBackdrop.SetActive(false);
             if (settingsPanel != null) settingsPanel.SetActive(false);
+            if (skinPanel != null) skinPanel.SetActive(false);
             if (achievementPanel != null) achievementPanel.SetActive(false);
             if (extraPanel != null) extraPanel.SetActive(false);
             if (aboutUsPanel != null) aboutUsPanel.SetActive(false);
