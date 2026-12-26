@@ -12,7 +12,7 @@ using Shogi.Core;
 namespace Shogi.UI
 {
     /// <summary>
-    /// Điều phối Menu chính 8 nút, các hộp thoại Modal, cài đặt âm lượng/độ sáng,
+    /// Điều phối Menu chính 8 nút, các hộp thoại Modal, cài đặt âm lượng BGM/SFX, độ sáng,
     /// Reset thống kê và cổng mở khóa Story Mode.
     /// </summary>
     public sealed class MainMenuController : MonoBehaviour
@@ -113,12 +113,23 @@ namespace Shogi.UI
             if (bgmSlider != null)
             {
                 bgmSlider.SetValueWithoutNotify(GameConfig.BgmVolume);
-                bgmSlider.onValueChanged.AddListener(val => GameConfig.BgmVolume = val);
+                RefreshPercentText(bgmValueText, GameConfig.BgmVolume);
+                bgmSlider.onValueChanged.AddListener(val =>
+                {
+                    GameConfig.BgmVolume = val;
+                    RefreshPercentText(bgmValueText, val);
+                });
             }
+
             if (sfxSlider != null)
             {
                 sfxSlider.SetValueWithoutNotify(GameConfig.SfxVolume);
-                sfxSlider.onValueChanged.AddListener(val => GameConfig.SfxVolume = val);
+                RefreshPercentText(sfxValueText, GameConfig.SfxVolume);
+                sfxSlider.onValueChanged.AddListener(val =>
+                {
+                    GameConfig.SfxVolume = val;
+                    RefreshPercentText(sfxValueText, val);
+                });
             }
 
             if (brightnessSlider != null)
@@ -130,17 +141,11 @@ namespace Shogi.UI
             }
         }
 
-        private void OnVolumeChanged(float value)
+        private void RefreshPercentText(TextMeshProUGUI targetText, float value)
         {
-            GameConfig.MasterVolume = value;
-            RefreshVolumeText(value);
-        }
-
-        private void RefreshVolumeText(float volume)
-        {
-            if (volumeValueText == null) return;
-            int percent = Mathf.RoundToInt(volume * 100f);
-            volumeValueText.text = percent <= 0 ? "MUTED" : $"{percent}%";
+            if (targetText == null) return;
+            int percent = Mathf.RoundToInt(Mathf.Clamp01(value) * 100f);
+            targetText.text = percent <= 0 ? "MUTED" : $"{percent}%";
         }
 
         private void ApplyBrightness(float dimValue)
