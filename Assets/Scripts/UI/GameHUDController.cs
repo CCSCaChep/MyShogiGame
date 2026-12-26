@@ -42,8 +42,6 @@ namespace Shogi.UI
         [SerializeField] private TextMeshProUGUI resignButtonText;
         [SerializeField] private Button backToMenuButton;
         [SerializeField] private TextMeshProUGUI backToMenuButtonText;
-        [SerializeField] private Button settingsButton;
-        [SerializeField] private GameObject settingsPanel;
 
         [Header("Pre-Game Setup Panel (RightPanel)")]
         [SerializeField] private GameObject preGamePanel;
@@ -121,13 +119,7 @@ namespace Shogi.UI
             if (kb == null || gameManager == null) return;
 
             if (kb.zKey.wasPressedThisFrame) gameManager.UndoLastMove();
-            if (kb.escapeKey.wasPressedThisFrame)
-            {
-                if (settingsPanel != null && settingsPanel.activeSelf)
-                    settingsPanel.SetActive(false);
-                else
-                    gameManager.CancelSelection();
-            }
+            if (kb.escapeKey.wasPressedThisFrame) gameManager.CancelSelection();
             if (kb.rKey.wasPressedThisFrame && gameManager.State == GameState.GameOver)
                 gameManager.RestartGame();
         }
@@ -142,8 +134,6 @@ namespace Shogi.UI
                 rematchButton.onClick.AddListener(() => { gameManager?.Audio?.PlayButton(); gameManager?.RestartGame(); });
             if (backToMenuButton != null)
                 backToMenuButton.onClick.AddListener(OnClickBackToMenu);
-            if (settingsButton != null)
-                settingsButton.onClick.AddListener(OnToggleSettingsPanel);
             if (startMatchButton != null)
                 startMatchButton.onClick.AddListener(OnClickStartMatch);
 
@@ -153,15 +143,6 @@ namespace Shogi.UI
                 sideGoteButton.onClick.AddListener(() => SelectSide(SidePreference.Gote));
             if (sideRandomButton != null)
                 sideRandomButton.onClick.AddListener(() => SelectSide(SidePreference.Random));
-        }
-
-        private void OnToggleSettingsPanel()
-        {
-            gameManager?.Audio?.PlayButton();
-            if (settingsPanel == null) return;
-            bool nextActive = !settingsPanel.activeSelf;
-            settingsPanel.SetActive(nextActive);
-            if (nextActive) settingsPanel.transform.SetAsLastSibling();
         }
 
         private void SyncPreGameControls()
