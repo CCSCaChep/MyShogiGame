@@ -21,3 +21,4 @@ Mọi phản hồi sau khi tạo/sửa code PHẢI trình bày bằng tiếng Vi
 2. **Kiểm tra an toàn:** Xác nhận có làm ảnh hưởng tới `[SerializeField]` hay dây nối Unity Inspector nào không.
 3. **Hướng dẫn kiểm thử:** Ghi rõ các bước bấm trên Unity Editor / Play Mode để kiểm tra (lấy Console không lỗi đỏ làm chuẩn).
 4. **Giải thích để bảo vệ đồ án:** Giải thích ngắn gọn luồng chạy và lý do thiết kế (OOP/SOLID/Design Pattern) kèm 1–2 câu hỏi giảng viên có thể hỏi vặn.
+- Trước mỗi lần đề xuất chạy lệnh hoặc sửa file, luôn viết 1 câu tiếng Việt ngắn gọn giải thích bạn đang tìm gì / định làm gì.
