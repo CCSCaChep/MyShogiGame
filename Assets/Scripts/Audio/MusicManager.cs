@@ -23,7 +23,8 @@ namespace Shogi.Core
         [SerializeField] private string gameplaySceneName = "SampleScene";
 
         [Header("Music Clips")]
-        [SerializeField] private AudioClip menuMusicClip;
+        [SerializeField] private AudioClip[] menuTracks;
+        private int currentMenuTrackIndex;
         [SerializeField] private AudioClip[] gameplayTracks;
 
         [Header("Rotation & Fade Settings")]
@@ -138,17 +139,36 @@ namespace Shogi.Core
                 return;
             }
 
-            // Bất kỳ lần thoát nào khỏi trận đấu đều xếp sang bài nhạc khác cho lần vào sau
-            if (inGameplay && gameplayTracks != null && gameplayTracks.Length > 1)
+            // Chỉ xoay sang bài nhạc Menu / Gameplay tiếp theo khi thực sự từ trong trận thoát ra
+            bool wasInGameplay = inGameplay;
+            if (wasInGameplay && gameplayTracks != null && gameplayTracks.Length > 1)
             {
                 nextGameplayTrackIndex = ResolveNextTrackIndex(currentGameplayTrackIndex);
             }
 
             inGameplay = false;
             gameplayElapsed = 0f;
-            TransitionToClip(sceneName == menuSceneName ? menuMusicClip : null);
-        }
 
+            if (sceneName == menuSceneName)
+            {
+                if (menuTracks != null && menuTracks.Length > 0)
+                {
+                    if (wasInGameplay && menuTracks.Length > 1)
+                        currentMenuTrackIndex = (currentMenuTrackIndex + 1) % menuTracks.Length;
+
+                    currentMenuTrackIndex = Mathf.Clamp(currentMenuTrackIndex, 0, menuTracks.Length - 1);
+                    TransitionToClip(menuTracks[currentMenuTrackIndex]);
+                }
+                else
+                {
+                    TransitionToClip(null);
+                }
+            }
+            else
+            {
+                TransitionToClip(null);
+            }
+        }
         private int ResolveNextTrackIndex(int fromIndex)
         {
             if (gameplayTracks == null || gameplayTracks.Length <= 1) return 0;

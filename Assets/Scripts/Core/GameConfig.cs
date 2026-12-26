@@ -30,7 +30,29 @@ namespace Shogi.Core
         public static float InitialTimeSeconds { get; set; } = 600f;
         public static float ByoyomiSeconds { get; set; } = 30f;
         public static bool LoadSavedMatchOnStart { get; set; } = false;
+        private const string BgPrefKey = "SHOGI_BG_INDEX_V1";
+        private const string BoardSkinPrefKey = "SHOGI_BOARD_SKIN_V1";
+        private const string PieceSkinPrefKey = "SHOGI_PIECE_SKIN_V1";
 
+        public static event Action OnThemeChanged;
+
+        public static int BackgroundIndex
+        {
+            get => PlayerPrefs.GetInt(BgPrefKey, 0);
+            set { PlayerPrefs.SetInt(BgPrefKey, Mathf.Max(0, value)); PlayerPrefs.Save(); OnThemeChanged?.Invoke(); }
+        }
+
+        public static int BoardSkinIndex
+        {        
+            get => PlayerPrefs.GetInt(BoardSkinPrefKey, 0);
+            set { PlayerPrefs.SetInt(BoardSkinPrefKey, Mathf.Max(0, value)); PlayerPrefs.Save(); OnThemeChanged?.Invoke(); }
+        }
+
+        public static int PieceSkinIndex
+        {
+            get => PlayerPrefs.GetInt(PieceSkinPrefKey, 0);
+            set { PlayerPrefs.SetInt(PieceSkinPrefKey, Mathf.Max(0, value)); PlayerPrefs.Save(); OnThemeChanged?.Invoke(); }
+        }
         public static float MasterVolume
         {
             get
