@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: f8bcb767c1f2b4c4b86580d1a681d019
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - tilePrefab: {fileID: -3310448405887314921, guid: 41081bce4b6964b8589834c3b09608cb, type: 3}
+  - piecePrefab: {fileID: 7259784609896951438, guid: 96322f783994540fa8a7883cd4c43401, type: 3}
+  - selectOverlay: {instanceID: 0}
+  - validMoveOverlay: {instanceID: 0}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
