@@ -42,11 +42,8 @@ namespace Shogi.UI
         [SerializeField] private TextMeshProUGUI resignButtonText;
         [SerializeField] private Button backToMenuButton;
         [SerializeField] private TextMeshProUGUI backToMenuButtonText;
-        [SerializeField] private Button muteButton;
-        [SerializeField] private TextMeshProUGUI muteButtonText;
-        [SerializeField] private Image muteIconImage;
-        [SerializeField] private Sprite unmutedIconSprite;
-        [SerializeField] private Sprite mutedIconSprite;
+        [SerializeField] private Button settingsButton;
+        [SerializeField] private GameObject settingsPanel;
 
         [Header("Pre-Game Setup Panel (RightPanel)")]
         [SerializeField] private GameObject preGamePanel;
@@ -64,7 +61,6 @@ namespace Shogi.UI
 
         private void OnEnable()
         {
-            GameConfig.OnVolumeChanged += HandleVolumeChanged;
             if (gameManager == null) return;
 
             gameManager.OnGameStarted += HandleGameStarted;
@@ -76,7 +72,6 @@ namespace Shogi.UI
 
         private void OnDisable()
         {
-            GameConfig.OnVolumeChanged -= HandleVolumeChanged;
             if (gameManager == null) return;
 
             gameManager.OnGameStarted -= HandleGameStarted;
@@ -91,7 +86,6 @@ namespace Shogi.UI
             selectedSidePref = GameConfig.PlayerSidePref;
             BindButtons();
             SyncPreGameControls();
-            RefreshMuteVisual();
             ResetConfirmLabels();
 
             if (gameManager != null)
@@ -127,8 +121,13 @@ namespace Shogi.UI
             if (kb == null || gameManager == null) return;
 
             if (kb.zKey.wasPressedThisFrame) gameManager.UndoLastMove();
-            if (kb.mKey.wasPressedThisFrame) OnToggleMute();
-            if (kb.escapeKey.wasPressedThisFrame) gameManager.CancelSelection();
+            if (kb.escapeKey.wasPressedThisFrame)
+            {
+                if (settingsPanel != null && settingsPanel.activeSelf)
+                    settingsPanel.SetActive(false);
+                else
+                    gameManager.CancelSelection();
+            }
             if (kb.rKey.wasPressedThisFrame && gameManager.State == GameState.GameOver)
                 gameManager.RestartGame();
         }
@@ -143,8 +142,8 @@ namespace Shogi.UI
                 rematchButton.onClick.AddListener(() => { gameManager?.Audio?.PlayButton(); gameManager?.RestartGame(); });
             if (backToMenuButton != null)
                 backToMenuButton.onClick.AddListener(OnClickBackToMenu);
-            if (muteButton != null)
-                muteButton.onClick.AddListener(OnToggleMute);
+            if (settingsButton != null)
+                settingsButton.onClick.AddListener(OnToggleSettingsPanel);
             if (startMatchButton != null)
                 startMatchButton.onClick.AddListener(OnClickStartMatch);
 
@@ -154,6 +153,15 @@ namespace Shogi.UI
                 sideGoteButton.onClick.AddListener(() => SelectSide(SidePreference.Gote));
             if (sideRandomButton != null)
                 sideRandomButton.onClick.AddListener(() => SelectSide(SidePreference.Random));
+        }
+
+        private void OnToggleSettingsPanel()
+        {
+            gameManager?.Audio?.PlayButton();
+            if (settingsPanel == null) return;
+            bool nextActive = !settingsPanel.activeSelf;
+            settingsPanel.SetActive(nextActive);
+            if (nextActive) settingsPanel.transform.SetAsLastSibling();
         }
 
         private void SyncPreGameControls()
@@ -218,6 +226,14 @@ namespace Shogi.UI
         private void OnClickBackToMenu()
         {
             gameManager?.Audio?.PlayButton();
+
+            if (gameManager != null && gameManager.State == GameState.PreGame)
+            {
+                menuConfirmTimer = 0f;
+                SceneManager.LoadScene(menuSceneName);
+                return;
+            }
+
             if (gameManager != null && gameManager.State == GameState.Playing && menuConfirmTimer <= 0f)
             {
                 menuConfirmTimer = ConfirmDuration;
@@ -236,28 +252,6 @@ namespace Shogi.UI
             menuConfirmTimer = 0f;
             if (resignButtonText != null) resignButtonText.text = "RESIGN";
             if (backToMenuButtonText != null) backToMenuButtonText.text = "HOME";
-        }
-
-        private void OnToggleMute()
-        {
-            if (gameManager?.Audio != null) gameManager.Audio.ToggleMute();
-            else GameConfig.SoundEnabled = !GameConfig.SoundEnabled;
-            RefreshMuteVisual();
-        }
-
-        private void HandleVolumeChanged(float _) => RefreshMuteVisual();
-
-        private void RefreshMuteVisual()
-        {
-            bool isEnabled = GameConfig.SoundEnabled;
-            if (muteButtonText != null)
-                muteButtonText.text = isEnabled ? "SOUND: ON" : "MUTED";
-
-            if (muteIconImage != null)
-            {
-                Sprite target = isEnabled ? unmutedIconSprite : mutedIconSprite;
-                if (target != null) muteIconImage.sprite = target;
-            }
         }
 
         private void HandleGameStarted()

@@ -12,12 +12,11 @@ using Shogi.Core;
 namespace Shogi.UI
 {
     /// <summary>
-    /// Điều phối Menu chính 8 nút, các hộp thoại Modal, cài đặt âm lượng BGM/SFX, độ sáng,
-    /// Reset thống kê và cổng mở khóa Story Mode.
+    /// Điều phối Menu chính 8 nút, các hộp thoại Modal, popup xác nhận ván mới cho Play & Local 2P,
+    /// cài đặt âm lượng BGM/SFX, độ sáng, Reset thống kê và cổng mở khóa Story Mode.
     /// </summary>
     public sealed class MainMenuController : MonoBehaviour
     {
-        private const float ConfirmTimeoutSeconds = 3f;
         private const string BrightnessPrefKey = "SHOGI_BRIGHTNESS_DIM";
 
         [Header("Scene Names")]
@@ -26,16 +25,23 @@ namespace Shogi.UI
 
         [Header("Main Buttons")]
         [SerializeField] private Button playButton;
-        [SerializeField] private TextMeshProUGUI playButtonText;
-        [SerializeField] private bool confirmPlayOnlyWhenSaved = false;
         [SerializeField] private Button local2PButton;
         [SerializeField] private Button continueButton;
+        [SerializeField] private TextMeshProUGUI continueButtonText;
+        [SerializeField] private Color continueEnabledColor = Color.white;
+        [SerializeField] private Color continueDisabledColor = new Color(0.55f, 0.50f, 0.45f, 0.65f);
         [SerializeField] private Button settingsButton;
         [SerializeField] private Button achievementButton;
         [SerializeField] private Button extraButton;
         [SerializeField] private Button aboutUsButton;
         [SerializeField] private Button quitButton;
         [SerializeField] private Button secretGameButton;
+
+        [Header("New Game Confirmation Popup")]
+        [SerializeField] private GameObject confirmNewGamePanel;
+        [SerializeField] private Button confirmStartNewButton;
+        [SerializeField] private Button confirmCancelButton;
+        [SerializeField] private TextMeshProUGUI confirmMessageText;
 
         [Header("Modal Backdrop & Sub Panels")]
         [SerializeField] private GameObject modalBackdrop;
@@ -64,33 +70,25 @@ namespace Shogi.UI
         [SerializeField] private Image brightnessOverlay;
 
         private readonly ISaveRepository saveRepository = new PlayerPrefsSaveRepository();
-        private float playConfirmTimer;
+        private GameMode pendingNewGameMode = GameMode.VsBot;
 
         private void Start()
         {
             BindButtons();
             InitializeSettingsControls();
-            ResetPlayLabel();
+            RefreshContinueButtonState();
             RefreshSecretButton();
             CloseAllSubPanels();
         }
 
-        private void Update()
-        {
-            if (playConfirmTimer <= 0f) return;
-            playConfirmTimer -= Time.unscaledDeltaTime;
-            if (playConfirmTimer <= 0f) ResetPlayLabel();
-        }
-
         private void BindButtons()
         {
-            if (playButton != null) playButton.onClick.AddListener(OnClickPlayNew);
-            if (local2PButton != null) local2PButton.onClick.AddListener(OnClickPlayLocal2P);
-            if (continueButton != null)
-            {
-                continueButton.interactable = saveRepository.HasSavedMatch();
-                continueButton.onClick.AddListener(OnClickContinue);
-            }
+            if (playButton != null) playButton.onClick.AddListener(() => TryStartNewMatch(GameMode.VsBot));
+            if (local2PButton != null) local2PButton.onClick.AddListener(() => TryStartNewMatch(GameMode.LocalPvP));
+            if (continueButton != null) continueButton.onClick.AddListener(OnClickContinue);
+
+            if (confirmStartNewButton != null) confirmStartNewButton.onClick.AddListener(OnConfirmStartNewGame);
+            if (confirmCancelButton != null) confirmCancelButton.onClick.AddListener(CloseAllSubPanels);
 
             if (settingsButton != null) settingsButton.onClick.AddListener(() => TogglePanel(settingsPanel));
             if (openSkinButton != null) openSkinButton.onClick.AddListener(() => TogglePanel(skinPanel));
@@ -141,6 +139,16 @@ namespace Shogi.UI
             }
         }
 
+        private void RefreshContinueButtonState()
+        {
+            bool hasSave = saveRepository.HasSavedMatch();
+            if (continueButton != null)
+                continueButton.interactable = hasSave;
+
+            if (continueButtonText != null)
+                continueButtonText.color = hasSave ? continueEnabledColor : continueDisabledColor;
+        }
+
         private void RefreshPercentText(TextMeshProUGUI targetText, float value)
         {
             if (targetText == null) return;
@@ -158,33 +166,33 @@ namespace Shogi.UI
                 brightnessOverlay.color = new Color(0f, 0f, 0f, dimValue * 0.6f);
         }
 
-        private void OnClickPlayNew()
+        private void TryStartNewMatch(GameMode mode)
         {
-            bool shouldConfirm = !confirmPlayOnlyWhenSaved || saveRepository.HasSavedMatch();
-            if (shouldConfirm && playConfirmTimer <= 0f)
+            pendingNewGameMode = mode;
+
+            if (saveRepository.HasSavedMatch() && confirmNewGamePanel != null)
             {
-                playConfirmTimer = ConfirmTimeoutSeconds;
-                if (playButtonText != null) playButtonText.text = "NEW GAME?";
+                if (confirmMessageText != null)
+                    confirmMessageText.text = "A saved match exists.\nStarting a new game will erase your saved progress.";
+
+                TogglePanel(confirmNewGamePanel);
                 return;
             }
 
-            playConfirmTimer = 0f;
-            GameConfig.Mode = GameMode.VsBot;
-            GameConfig.LoadSavedMatchOnStart = false;
-            SceneManager.LoadScene(gameplaySceneName);
+            StartNewGameImmediate(mode);
         }
 
-        private void OnClickPlayLocal2P()
+        private void OnConfirmStartNewGame()
         {
-            GameConfig.Mode = GameMode.LocalPvP;
-            GameConfig.LoadSavedMatchOnStart = false;
-            SceneManager.LoadScene(gameplaySceneName);
+            saveRepository.ClearSavedMatch();
+            StartNewGameImmediate(pendingNewGameMode);
         }
 
-        private void ResetPlayLabel()
+        private void StartNewGameImmediate(GameMode mode)
         {
-            playConfirmTimer = 0f;
-            if (playButtonText != null) playButtonText.text = "PLAY";
+            GameConfig.Mode = mode;
+            GameConfig.LoadSavedMatchOnStart = false;
+            SceneManager.LoadScene(gameplaySceneName);
         }
 
         private void OnClickContinue()
@@ -241,6 +249,7 @@ namespace Shogi.UI
         private void CloseAllSubPanels()
         {
             if (modalBackdrop != null) modalBackdrop.SetActive(false);
+            if (confirmNewGamePanel != null) confirmNewGamePanel.SetActive(false);
             if (settingsPanel != null) settingsPanel.SetActive(false);
             if (skinPanel != null) skinPanel.SetActive(false);
             if (achievementPanel != null) achievementPanel.SetActive(false);

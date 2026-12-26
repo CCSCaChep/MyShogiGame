@@ -2972,8 +2972,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4280361442
-  m_fontColor: {r: 0.8867924, g: 0.12967247, b: 0.12967247, a: 1}
+    rgba: 4281815252
+  m_fontColor: {r: 0.8301887, g: 0.3147285, b: 0.21537916, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -2990,14 +2990,14 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 6.5
-  m_fontSizeBase: 6.5
+  m_fontSize: 14
+  m_fontSizeBase: 14
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
   m_fontSizeMax: 72
   m_fontStyle: 0
-  m_HorizontalAlignment: 1
+  m_HorizontalAlignment: 2
   m_VerticalAlignment: 256
   m_textAlignment: 65535
   m_characterSpacing: 0
@@ -3143,10 +3143,10 @@ Camera:
   m_LensShift: {x: 0, y: 0}
   m_NormalizedViewPortRect:
     serializedVersion: 2
-    x: 0.03229167
+    x: 0
     y: 0
-    width: 0.5
-    height: 0.6444444
+    width: 1
+    height: 1
   near clip plane: 0.3
   far clip plane: 1000
   field of view: 34
@@ -5565,6 +5565,8 @@ MonoBehaviour:
   slayPieceOverlay: {fileID: -913748813313784930, guid: 68a9b3ff9a5e14683932c431fb7d9094, type: 3}
   checkOverlay: {fileID: 529728715127314730, guid: 6b9bc0aa61a324e3492041c9fb686ea2, type: 3}
   lastMoveOverlay: {fileID: 6016493492246869951, guid: 253d9f2339f7a4dc38badbfa23919e75, type: 3}
+  themeCatalog: {fileID: 0}
+  boardBackgroundRenderer: {fileID: 0}
 --- !u!4 &898160365
 Transform:
   m_ObjectHideFlags: 0
@@ -5725,8 +5727,10 @@ MonoBehaviour:
   resignButtonText: {fileID: 1495659002}
   backToMenuButton: {fileID: 644552942}
   backToMenuButtonText: {fileID: 334205867}
-  muteButton: {fileID: 1849189326}
-  muteButtonText: {fileID: 1524812066}
+  settingsButton: {fileID: 1849189326}
+  settingsPanel: {fileID: 1524812064}
+  muteButton: {fileID: 0}
+  muteButtonText: {fileID: 0}
   muteIconImage: {fileID: 876728352}
   unmutedIconSprite: {fileID: -5310212949441411226, guid: 942ab13569cda4c8f8c3b067a5313f76, type: 3}
   mutedIconSprite: {fileID: -1766645612459424098, guid: a226efbf5f5f54f519256ca39d95d9aa, type: 3}
@@ -9630,7 +9634,9 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: ' Mute'
+  m_text: 'Settings
+
+'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 3e3289d2e0c6341f6b687b6400dfabec, type: 2}
   m_sharedMaterial: {fileID: 4897607963142134479, guid: 3e3289d2e0c6341f6b687b6400dfabec, type: 2}
@@ -11697,7 +11703,7 @@ GameObject:
   - component: {fileID: 1849189327}
   - component: {fileID: 1849189326}
   m_Layer: 5
-  m_Name: MuteBtn
+  m_Name: SettingBtn
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
