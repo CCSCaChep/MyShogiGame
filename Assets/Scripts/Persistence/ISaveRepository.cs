@@ -27,5 +27,7 @@ namespace Shogi.Core
         void MarkTutorialCompleted();
         void ResetStats();
         bool IsStoryModeUnlocked();
+        void RevertCapture();
+        void RevertPromotion();
     }
 }

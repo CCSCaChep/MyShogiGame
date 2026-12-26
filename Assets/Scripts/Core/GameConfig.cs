@@ -33,6 +33,32 @@ namespace Shogi.Core
         private const string BgPrefKey = "SHOGI_BG_INDEX_V1";
         private const string BoardSkinPrefKey = "SHOGI_BOARD_SKIN_V1";
         private const string PieceSkinPrefKey = "SHOGI_PIECE_SKIN_V1";
+        private const string BgmVolumePrefKey = "SHOGI_BGM_VOLUME_V1";
+        private const string SfxVolumePrefKey = "SHOGI_SFX_VOLUME_V1";
+
+        public static float BgmVolume
+        {
+            get => Mathf.Clamp01(PlayerPrefs.GetFloat(BgmVolumePrefKey, 1f));
+            set
+            {
+                float v = Mathf.Clamp01(value);
+                PlayerPrefs.SetFloat(BgmVolumePrefKey, v);
+                PlayerPrefs.Save();
+                OnVolumeChanged?.Invoke(MasterVolume);
+           }
+        }
+
+        public static float SfxVolume
+        {
+            get => Mathf.Clamp01(PlayerPrefs.GetFloat(SfxVolumePrefKey, 1f));
+            set
+            {
+                float v = Mathf.Clamp01(value);
+                PlayerPrefs.SetFloat(SfxVolumePrefKey, v);
+                PlayerPrefs.Save();
+                OnVolumeChanged?.Invoke(MasterVolume);
+            }
+        }
 
         public static event Action OnThemeChanged;
 

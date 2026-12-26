@@ -45,6 +45,7 @@ namespace Shogi.UI
             if (pageNumberText != null) pageNumberText.text = $"{currentIndex + 1}/{pages.Length}";
             if (normalImage != null) { normalImage.sprite = page.normalIcon; normalImage.enabled = page.normalIcon != null; }
             if (promotedImage != null) { promotedImage.sprite = page.promotedIcon; promotedImage.enabled = page.promotedIcon != null; }
+            if (currentIndex == pages.Length - 1) new PlayerPrefsSaveRepository().MarkTutorialCompleted();
         }
     }
 }

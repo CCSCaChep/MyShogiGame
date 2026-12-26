@@ -36,6 +36,11 @@ namespace Shogi.View
         [SerializeField] private Sprite checkOverlay;
         [SerializeField] private Sprite lastMoveOverlay;
 
+        [Header("Theme Catalog (Skin Bàn cờ & Quân cờ)")]
+        [SerializeField] private ThemeCatalog themeCatalog;
+        [SerializeField] private SpriteRenderer boardBackgroundRenderer; // Kéo object nền bàn cờ vào đây
+        private ShogiBoard lastRenderedBoard;
+
         private readonly TileView[,] tiles = new TileView[9, 9];
         private readonly SpriteRenderer[,] pieceViews = new SpriteRenderer[9, 9];
         private SpriteRenderer checkMarker;
@@ -46,6 +51,41 @@ namespace Shogi.View
         private BoardPos? lastCheckKingPos;
         private BoardPos? lastMoveFromPos;
         private BoardPos? lastMoveToPos;
+        private void OnEnable()
+        {
+            GameConfig.OnThemeChanged += HandleThemeChanged;
+        }
+
+        private void OnDisable()
+        {
+            GameConfig.OnThemeChanged -= HandleThemeChanged;
+        }
+
+        private void Start()
+        {
+            ApplyCurrentTheme();
+        }                
+
+        private void HandleThemeChanged()
+        {
+            ApplyCurrentTheme();
+            if (lastRenderedBoard != null)
+                RenderBoard(lastRenderedBoard);
+        }
+
+        public void ApplyCurrentTheme()
+        {
+            if (themeCatalog == null) return;
+
+            // 1. Đổi Skin bàn cờ
+            if (boardBackgroundRenderer != null && themeCatalog.boardSkins != null && themeCatalog.boardSkins.Length > 0)
+           {
+                int boardIdx = Mathf.Clamp(GameConfig.BoardSkinIndex, 0, themeCatalog.boardSkins.Length - 1);
+                BoardSkinEntry boardEntry = themeCatalog.boardSkins[boardIdx];
+                if (boardEntry.boardSprite != null) boardBackgroundRenderer.sprite = boardEntry.boardSprite;
+                boardBackgroundRenderer.color = boardEntry.tint;
+            }
+        }
 
         public void CreateGrid(System.Action<BoardPos> onTileClicked)
         {
@@ -97,6 +137,7 @@ namespace Shogi.View
 
         public void RenderBoard(ShogiBoard board)
         {
+            lastRenderedBoard = board;
             for (int x = 0; x < 9; x++)
             {
                 for (int y = 0; y < 9; y++)
@@ -157,22 +198,32 @@ namespace Shogi.View
 
         public Sprite GetPieceSprite(PieceType type, bool isPromoted)
         {
+            PieceSkinEntry activeSkin = null;
+            if (themeCatalog != null && themeCatalog.pieceSkins != null && themeCatalog.pieceSkins.Length > 0)
+            {
+                int pieceIdx = Mathf.Clamp(GameConfig.PieceSkinIndex, 0, themeCatalog.pieceSkins.Length - 1);
+                activeSkin = themeCatalog.pieceSkins[pieceIdx];
+            }
+
             if (isPromoted)
             {
                 Sprite promoted = type switch
                 {
-                    PieceType.Rook   => promotedRook,
-                    PieceType.Bishop => promotedBishop,
-                    PieceType.Silver => promotedSilver,
-                    PieceType.Knight => promotedKnight,
-                    PieceType.Lance  => promotedLance,
-                    PieceType.Pawn   => promotedPawn,
+                    PieceType.Rook   => activeSkin != null && activeSkin.promotedRook != null ? activeSkin.promotedRook : promotedRook,
+                    PieceType.Bishop => activeSkin != null && activeSkin.promotedBishop != null ? activeSkin.promotedBishop : promotedBishop,
+                    PieceType.Silver => activeSkin != null && activeSkin.promotedSilver != null ? activeSkin.promotedSilver : promotedSilver,
+                    PieceType.Knight => activeSkin != null && activeSkin.promotedKnight != null ? activeSkin.promotedKnight : promotedKnight,
+                    PieceType.Lance  => activeSkin != null && activeSkin.promotedLance != null ? activeSkin.promotedLance : promotedLance,
+                    PieceType.Pawn   => activeSkin != null && activeSkin.promotedPawn != null ? activeSkin.promotedPawn : promotedPawn,
                     _ => null
                 };
                 if (promoted != null) return promoted;
             }
 
             int index = (int)type;
+            if (activeSkin != null && activeSkin.normalSprites != null && index >= 0 && index < activeSkin.normalSprites.Length && activeSkin.normalSprites[index] != null)
+                return activeSkin.normalSprites[index];
+
             if (normalSprites != null && index >= 0 && index < normalSprites.Length)
                 return normalSprites[index];
 

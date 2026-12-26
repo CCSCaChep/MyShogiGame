@@ -193,5 +193,18 @@ namespace Shogi.Core
         }
 
         public bool IsStoryModeUnlocked() => LoadStats().IsStoryModeUnlocked;
+        public void RevertCapture()
+{
+    AchievementStats stats = LoadStats();
+    if (stats.captures > 0) stats.captures--;
+    SaveStats(stats);
+}
+
+public void RevertPromotion()
+{
+    AchievementStats stats = LoadStats();
+    if (stats.promotions > 0) stats.promotions--;
+    SaveStats(stats);
+}
     }
 }

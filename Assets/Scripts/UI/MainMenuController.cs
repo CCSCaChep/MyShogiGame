@@ -56,8 +56,10 @@ namespace Shogi.UI
         [SerializeField] private Button resetRecordsButton;
 
         [Header("Settings Controls")]
-        [SerializeField] private Slider volumeSlider;
-        [SerializeField] private TextMeshProUGUI volumeValueText;
+        [SerializeField] private Slider bgmSlider;
+        [SerializeField] private Slider sfxSlider;
+        [SerializeField] private TextMeshProUGUI bgmValueText;
+        [SerializeField] private TextMeshProUGUI sfxValueText;
         [SerializeField] private Slider brightnessSlider;
         [SerializeField] private Image brightnessOverlay;
 
@@ -108,11 +110,15 @@ namespace Shogi.UI
 
         private void InitializeSettingsControls()
         {
-            if (volumeSlider != null)
+            if (bgmSlider != null)
             {
-                volumeSlider.SetValueWithoutNotify(GameConfig.MasterVolume);
-                volumeSlider.onValueChanged.AddListener(OnVolumeChanged);
-                RefreshVolumeText(GameConfig.MasterVolume);
+                bgmSlider.SetValueWithoutNotify(GameConfig.BgmVolume);
+                bgmSlider.onValueChanged.AddListener(val => GameConfig.BgmVolume = val);
+            }
+            if (sfxSlider != null)
+            {
+                sfxSlider.SetValueWithoutNotify(GameConfig.SfxVolume);
+                sfxSlider.onValueChanged.AddListener(val => GameConfig.SfxVolume = val);
             }
 
             if (brightnessSlider != null)
