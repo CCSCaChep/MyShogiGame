@@ -24,5 +24,8 @@ namespace Shogi.Core
         void RecordPromotion();
         void RecordMatchResult(bool isVsBot, PlayerSide? winner, PlayerSide humanSide, BotDifficulty difficulty);
         string BuildAchievementSummary();
+        void MarkTutorialCompleted();
+        void ResetStats();
+        bool IsStoryModeUnlocked();
     }
 }

@@ -156,6 +156,11 @@ namespace Shogi.Core
             sb.AppendLine($"{(s.captures >= 10 ? "[OK]" : "[--]")} Capture 10 Pieces");
             sb.AppendLine($"{(s.beatHardBot ? "[OK]" : "[--]")} Beat Hard Bot");
             sb.AppendLine($"{(s.wins >= 5 ? "[OK]" : "[--]")} Win 5 Matches");
+            string secretLine = s.IsStoryModeUnlocked
+                ? "<color=#F2C94C>[OK]</color> SECRET MODE UNLOCKED!"
+                : $"<color=#8A8A8A>[--]</color> Read Tutorial ({(s.hasReadTutorial ? "1/1" : "0/1")}) & Win ({Mathf.Min(s.wins, 1)}/1)";
+            sb.AppendLine();
+            sb.AppendLine(secretLine);
             return sb.ToString();
         }
 
@@ -173,5 +178,20 @@ namespace Shogi.Core
             PlayerPrefs.SetString(StatsKey, JsonUtility.ToJson(stats));
             PlayerPrefs.Save();
         }
+        public void MarkTutorialCompleted()
+        {
+            AchievementStats stats = LoadStats();
+            if (stats.hasReadTutorial) return;
+            stats.hasReadTutorial = true;
+            SaveStats(stats);
+        }
+
+        public void ResetStats()
+        {
+            PlayerPrefs.DeleteKey(StatsKey);
+            PlayerPrefs.Save();
+        }
+
+        public bool IsStoryModeUnlocked() => LoadStats().IsStoryModeUnlocked;
     }
 }
