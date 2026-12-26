@@ -12,13 +12,15 @@ using Shogi.Core;
 namespace Shogi.UI
 {
     /// <summary>
-    /// Điều phối Menu chính 8 nút (1v1 Bot, 2P Local, Continue, Settings, Records, Tutorial, About Us, Quit).
+    /// Điều phối Menu chính 8 nút, hộp thoại Modal, chỉnh độ sáng, Reset Records và cổng mở khóa Story Mode.
     /// </summary>
     public sealed class MainMenuController : MonoBehaviour
     {
         private const float ConfirmTimeoutSeconds = 3f;
+        private const string BrightnessPrefKey = "SHOGI_BRIGHTNESS_DIM";
 
         [SerializeField] private string gameplaySceneName = "SampleScene";
+        [SerializeField] private string storySceneName = "StoryShogiScene";
 
         [Header("Main Buttons")]
         [SerializeField] private Button playButton;
@@ -31,6 +33,7 @@ namespace Shogi.UI
         [SerializeField] private Button extraButton;
         [SerializeField] private Button aboutUsButton;
         [SerializeField] private Button quitButton;
+        [SerializeField] private Button secretGameButton;
 
         [Header("Modal Backdrop & Sub Panels")]
         [SerializeField] private GameObject modalBackdrop;
@@ -43,6 +46,7 @@ namespace Shogi.UI
         [SerializeField] private Button closeAchievementButton;
         [SerializeField] private Button closeExtraButton;
         [SerializeField] private Button closeAboutUsButton;
+        [SerializeField] private Button resetRecordsButton;
 
         [Header("Settings Controls")]
         [SerializeField] private Slider volumeSlider;
@@ -50,6 +54,8 @@ namespace Shogi.UI
         [SerializeField] private Toggle soundToggle;
         [SerializeField] private TMP_Dropdown difficultyDropdown;
         [SerializeField] private TMP_Dropdown sideDropdown;
+        [SerializeField] private Slider brightnessSlider;
+        [SerializeField] private Image brightnessOverlay;
 
         private readonly ISaveRepository saveRepository = new PlayerPrefsSaveRepository();
         private float playConfirmTimer;
@@ -59,6 +65,7 @@ namespace Shogi.UI
             BindButtons();
             InitializeSettingsControls();
             ResetPlayLabel();
+            RefreshSecretButton();
             CloseAllSubPanels();
         }
 
@@ -84,6 +91,8 @@ namespace Shogi.UI
             if (extraButton != null) extraButton.onClick.AddListener(() => TogglePanel(extraPanel));
             if (aboutUsButton != null) aboutUsButton.onClick.AddListener(() => TogglePanel(aboutUsPanel));
             if (quitButton != null) quitButton.onClick.AddListener(() => Application.Quit());
+            if (secretGameButton != null) secretGameButton.onClick.AddListener(OnClickOpenStoryMode);
+            if (resetRecordsButton != null) resetRecordsButton.onClick.AddListener(OnClickResetRecords);
 
             if (closeSettingsButton != null) closeSettingsButton.onClick.AddListener(CloseAllSubPanels);
             if (closeAchievementButton != null) closeAchievementButton.onClick.AddListener(CloseAllSubPanels);
@@ -114,6 +123,23 @@ namespace Shogi.UI
                 sideDropdown.SetValueWithoutNotify((int)GameConfig.PlayerSidePref);
                 sideDropdown.onValueChanged.AddListener(val => GameConfig.PlayerSidePref = (SidePreference)val);
             }
+            if (brightnessSlider != null)
+            {
+                float savedDim = PlayerPrefs.GetFloat(BrightnessPrefKey, 0f);
+                brightnessSlider.SetValueWithoutNotify(savedDim);
+                ApplyBrightness(savedDim);
+                brightnessSlider.onValueChanged.AddListener(ApplyBrightness);
+            }
+        }
+
+        private void ApplyBrightness(float dimValue)
+        {
+            dimValue = Mathf.Clamp01(dimValue);
+            PlayerPrefs.SetFloat(BrightnessPrefKey, dimValue);
+            PlayerPrefs.Save();
+
+            if (brightnessOverlay != null)
+                brightnessOverlay.color = new Color(0f, 0f, 0f, dimValue * 0.6f);
         }
 
         private void OnVolumeChanged(float value)
@@ -177,7 +203,28 @@ namespace Shogi.UI
         {
             if (achievementText != null)
                 achievementText.text = saveRepository.BuildAchievementSummary();
+            RefreshSecretButton();
             TogglePanel(achievementPanel);
+        }
+
+        private void OnClickResetRecords()
+        {
+            saveRepository.ResetStats();
+            if (achievementText != null)
+                achievementText.text = saveRepository.BuildAchievementSummary();
+            RefreshSecretButton();
+        }
+
+        private void RefreshSecretButton()
+        {
+            if (secretGameButton != null)
+                secretGameButton.gameObject.SetActive(saveRepository.IsStoryModeUnlocked());
+        }
+
+        private void OnClickOpenStoryMode()
+        {
+            if (!saveRepository.IsStoryModeUnlocked()) return;
+            SceneManager.LoadScene(storySceneName);
         }
 
         private void TogglePanel(GameObject target)
