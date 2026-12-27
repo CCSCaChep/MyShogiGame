@@ -51,10 +51,16 @@ namespace Shogi.Core
         public bool beatHardBot;
         public bool hasReadTutorial;
 
-        /// <summary>
-        /// Điều kiện mở khóa chế độ ẩn (Story Mode): đọc xong Tutorial và thắng ít nhất 1 trận.
-        /// </summary>
         public bool IsStoryModeUnlocked => hasReadTutorial && wins >= 1;
+    }
+
+    [Serializable]
+    public sealed class UnlockedAchievementsData
+    {
+        public bool readTutorial;
+        public bool firstWin;
+        public bool promote100;
+        public bool win10;
     }
 
     public struct ClockSnapshot

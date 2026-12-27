@@ -6,16 +6,19 @@
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
+using Shogi.UI;
 
 namespace Shogi.Core
 {
     /// <summary>
     /// Triển khai ISaveRepository bằng PlayerPrefs và JsonUtility.
+    /// Lưu tách biệt Stats (có thể Reset) và Achievements (không bị mất khi Reset).
     /// </summary>
     public sealed class PlayerPrefsSaveRepository : ISaveRepository
     {
         private const string MatchSaveKey = "SHOGI_SAVED_MATCH_V1";
         private const string StatsKey = "SHOGI_STATS_V1";
+        private const string AchievementsKey = "SHOGI_ACHIEVEMENTS_V1";
 
         private static readonly PieceType[] HandOrder =
         {
@@ -129,6 +132,7 @@ namespace Shogi.Core
             AchievementStats stats = LoadStats();
             stats.promotions++;
             SaveStats(stats);
+            CheckAndUnlockAchievements(stats);
         }
 
         public void RecordMatchResult(bool isVsBot, PlayerSide? winner, PlayerSide humanSide, BotDifficulty difficulty)
@@ -142,57 +146,52 @@ namespace Shogi.Core
             }
             else stats.losses++;
             SaveStats(stats);
+            CheckAndUnlockAchievements(stats);
+        }
+
+        public void MarkTutorialCompleted()
+        {
+            AchievementStats stats = LoadStats();
+            stats.hasReadTutorial = true;
+            SaveStats(stats);
+            CheckAndUnlockAchievements(stats);
         }
 
         public string BuildAchievementSummary()
         {
             AchievementStats s = LoadStats();
+            UnlockedAchievementsData a = LoadAchievements();
+
             var sb = new StringBuilder();
             sb.AppendLine($"W: {s.wins} | L: {s.losses} | D: {s.draws}");
             sb.AppendLine($"Captures: {s.captures} | Promotions: {s.promotions}");
             sb.AppendLine();
-            sb.AppendLine($"{(s.wins >= 1 ? "[OK]" : "[--]")} First Win");
-            sb.AppendLine($"{(s.promotions >= 1 ? "[OK]" : "[--]")} First Promotion");
-            sb.AppendLine($"{(s.captures >= 10 ? "[OK]" : "[--]")} Capture 10 Pieces");
-            sb.AppendLine($"{(s.beatHardBot ? "[OK]" : "[--]")} Beat Hard Bot");
-            sb.AppendLine($"{(s.wins >= 5 ? "[OK]" : "[--]")} Win 5 Matches");
-            string secretLine = s.IsStoryModeUnlocked
+            sb.AppendLine($"{(a.readTutorial ? "[OK]" : "[--]")} Scholar (Read Tutorial)");
+            sb.AppendLine($"{(a.firstWin ? "[OK]" : "[--]")} First Victory (Win 1 Match)");
+            sb.AppendLine($"{(a.promote100 ? "[OK]" : "[--]")} Grand Promoter (100 Promotions: {Mathf.Min(s.promotions, 100)}/100)");
+            sb.AppendLine($"{(a.win10 ? "[OK]" : "[--]")} Shogi Veteran (Win 10 Matches: {Mathf.Min(s.wins, 10)}/10)");
+
+            string secretLine = IsStoryModeUnlocked()
                 ? "<color=#F2C94C>[OK]</color> SECRET MODE UNLOCKED!"
-                : $"<color=#8A8A8A>[--]</color> Read Tutorial ({(s.hasReadTutorial ? "1/1" : "0/1")}) & Win ({Mathf.Min(s.wins, 1)}/1)";
+                : $"<color=#8A8A8A>[--]</color> Read Tutorial & Win 1 Match";
             sb.AppendLine();
             sb.AppendLine(secretLine);
             return sb.ToString();
         }
 
-        private static AchievementStats LoadStats()
-        {
-            string json = PlayerPrefs.GetString(StatsKey, string.Empty);
-            if (string.IsNullOrEmpty(json)) return new AchievementStats();
-
-            try { return JsonUtility.FromJson<AchievementStats>(json) ?? new AchievementStats(); }
-            catch { return new AchievementStats(); }
-        }
-
-        private static void SaveStats(AchievementStats stats)
-        {
-            PlayerPrefs.SetString(StatsKey, JsonUtility.ToJson(stats));
-            PlayerPrefs.Save();
-        }
-        public void MarkTutorialCompleted()
-        {
-            AchievementStats stats = LoadStats();
-            if (stats.hasReadTutorial) return;
-            stats.hasReadTutorial = true;
-            SaveStats(stats);
-        }
-
         public void ResetStats()
         {
+            // Chỉ xóa thống kê W/L/D/Captures/Promotions — KHÔNG xóa Achievements đã mở khóa
             PlayerPrefs.DeleteKey(StatsKey);
             PlayerPrefs.Save();
         }
 
-        public bool IsStoryModeUnlocked() => LoadStats().IsStoryModeUnlocked;
+        public bool IsStoryModeUnlocked()
+        {
+            UnlockedAchievementsData a = LoadAchievements();
+            return a.readTutorial && a.firstWin;
+        }
+
         public void RevertCapture()
         {
             AchievementStats stats = LoadStats();
@@ -205,6 +204,65 @@ namespace Shogi.Core
             AchievementStats stats = LoadStats();
             if (stats.promotions > 0) stats.promotions--;
             SaveStats(stats);
+        }
+
+        private void CheckAndUnlockAchievements(AchievementStats stats)
+        {
+            UnlockedAchievementsData a = LoadAchievements();
+            bool changed = false;
+
+            if (!a.readTutorial && stats.hasReadTutorial)
+            {
+                a.readTutorial = true;
+                changed = true;
+                AchievementToastManager.Instance?.Show("ACHIEVEMENT UNLOCKED!", "Scholar: Finished the Tutorial");
+            }
+            if (!a.firstWin && stats.wins >= 1)
+            {
+                a.firstWin = true;
+                changed = true;
+                AchievementToastManager.Instance?.Show("ACHIEVEMENT UNLOCKED!", "First Victory: Won 1 Match");
+            }
+            if (!a.promote100 && stats.promotions >= 100)
+            {
+                a.promote100 = true;
+                changed = true;
+                AchievementToastManager.Instance?.Show("ACHIEVEMENT UNLOCKED!", "Grand Promoter: 100 Promotions");
+            }
+            if (!a.win10 && stats.wins >= 10)
+            {
+                a.win10 = true;
+                changed = true;
+                AchievementToastManager.Instance?.Show("ACHIEVEMENT UNLOCKED!", "Shogi Veteran: Won 10 Matches");
+            }
+
+            if (changed)
+            {
+                PlayerPrefs.SetString(AchievementsKey, JsonUtility.ToJson(a));
+                PlayerPrefs.Save();
+            }
+        }
+
+        private static AchievementStats LoadStats()
+        {
+            string json = PlayerPrefs.GetString(StatsKey, string.Empty);
+            if (string.IsNullOrEmpty(json)) return new AchievementStats();
+            try { return JsonUtility.FromJson<AchievementStats>(json) ?? new AchievementStats(); }
+            catch { return new AchievementStats(); }
+        }
+
+        private static void SaveStats(AchievementStats stats)
+        {
+            PlayerPrefs.SetString(StatsKey, JsonUtility.ToJson(stats));
+            PlayerPrefs.Save();
+        }
+
+        private static UnlockedAchievementsData LoadAchievements()
+        {
+            string json = PlayerPrefs.GetString(AchievementsKey, string.Empty);
+            if (string.IsNullOrEmpty(json)) return new UnlockedAchievementsData();
+            try { return JsonUtility.FromJson<UnlockedAchievementsData>(json) ?? new UnlockedAchievementsData(); }
+            catch { return new UnlockedAchievementsData(); }
         }
     }
 }
