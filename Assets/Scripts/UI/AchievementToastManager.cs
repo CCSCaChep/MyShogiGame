@@ -8,12 +8,13 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using Shogi.Core;
 
 namespace Shogi.UI
 {
     /// <summary>
     /// Singleton quản lý popup thông báo Achievement ở góc phải màn hình,
-    /// tự tồn tại xuyên suốt mọi Scene (MenuScene, SampleScene, StoryShogiScene).
+    /// lắng nghe sự kiện từ PlayerPrefsSaveRepository (chiều phụ thuộc chuẩn UI -> Core).
     /// </summary>
     public sealed class AchievementToastManager : MonoBehaviour
     {
@@ -45,6 +46,18 @@ namespace Shogi.UI
 
             if (toastRoot != null)
                 toastRoot.SetActive(false);
+        }
+
+        private void OnEnable()
+        {
+            if (Instance == this)
+                PlayerPrefsSaveRepository.OnAchievementUnlocked += Show;
+        }
+
+        private void OnDisable()
+        {
+            if (Instance == this)
+                PlayerPrefsSaveRepository.OnAchievementUnlocked -= Show;
         }
 
         public void Show(string title, string description)

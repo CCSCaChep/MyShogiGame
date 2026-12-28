@@ -3,22 +3,24 @@
 // Hoàng Chí Kiệt
 /****************/
 
+using System;
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
-using Shogi.UI;
 
 namespace Shogi.Core
 {
     /// <summary>
     /// Triển khai ISaveRepository bằng PlayerPrefs và JsonUtility.
-    /// Lưu tách biệt Stats (có thể Reset) và Achievements (không bị mất khi Reset).
+    /// Phát sự kiện OnAchievementUnlocked để tầng UI tự lắng nghe (không phụ thuộc ngược vào Shogi.UI).
     /// </summary>
     public sealed class PlayerPrefsSaveRepository : ISaveRepository
     {
         private const string MatchSaveKey = "SHOGI_SAVED_MATCH_V1";
         private const string StatsKey = "SHOGI_STATS_V1";
         private const string AchievementsKey = "SHOGI_ACHIEVEMENTS_V1";
+
+        public static event Action<string, string> OnAchievementUnlocked;
 
         private static readonly PieceType[] HandOrder =
         {
@@ -79,7 +81,7 @@ namespace Shogi.Core
                 data.goteByoyomiLeft = clock.Value.GoteByoyomiLeft;
                 data.senteInByoyomi = clock.Value.SenteInByoyomi;
                 data.goteInByoyomi = clock.Value.GoteInByoyomi;
-                data.savedUtcTicks = System.DateTime.UtcNow.Ticks;
+                data.savedUtcTicks = DateTime.UtcNow.Ticks;
             }
             PlayerPrefs.SetString(MatchSaveKey, JsonUtility.ToJson(data));
             PlayerPrefs.Save();
@@ -173,7 +175,7 @@ namespace Shogi.Core
 
             string secretLine = IsStoryModeUnlocked()
                 ? "<color=#F2C94C>[OK]</color> SECRET MODE UNLOCKED!"
-                : $"<color=#8A8A8A>[--]</color> Read Tutorial & Win 1 Match";
+                : "<color=#8A8A8A>[--]</color> Read Tutorial & Win 1 Match";
             sb.AppendLine();
             sb.AppendLine(secretLine);
             return sb.ToString();
@@ -181,7 +183,6 @@ namespace Shogi.Core
 
         public void ResetStats()
         {
-            // Chỉ xóa thống kê W/L/D/Captures/Promotions — KHÔNG xóa Achievements đã mở khóa
             PlayerPrefs.DeleteKey(StatsKey);
             PlayerPrefs.Save();
         }
@@ -215,25 +216,25 @@ namespace Shogi.Core
             {
                 a.readTutorial = true;
                 changed = true;
-                AchievementToastManager.Instance?.Show("ACHIEVEMENT UNLOCKED!", "Scholar: Finished the Tutorial");
+                OnAchievementUnlocked?.Invoke("ACHIEVEMENT UNLOCKED!", "Scholar: Finished the Tutorial");
             }
             if (!a.firstWin && stats.wins >= 1)
             {
                 a.firstWin = true;
                 changed = true;
-                AchievementToastManager.Instance?.Show("ACHIEVEMENT UNLOCKED!", "First Victory: Won 1 Match");
+                OnAchievementUnlocked?.Invoke("ACHIEVEMENT UNLOCKED!", "First Victory: Won 1 Match");
             }
             if (!a.promote100 && stats.promotions >= 100)
             {
                 a.promote100 = true;
                 changed = true;
-                AchievementToastManager.Instance?.Show("ACHIEVEMENT UNLOCKED!", "Grand Promoter: 100 Promotions");
+                OnAchievementUnlocked?.Invoke("ACHIEVEMENT UNLOCKED!", "Grand Promoter: 100 Promotions");
             }
             if (!a.win10 && stats.wins >= 10)
             {
                 a.win10 = true;
                 changed = true;
-                AchievementToastManager.Instance?.Show("ACHIEVEMENT UNLOCKED!", "Shogi Veteran: Won 10 Matches");
+                OnAchievementUnlocked?.Invoke("ACHIEVEMENT UNLOCKED!", "Shogi Veteran: Won 10 Matches");
             }
 
             if (changed)

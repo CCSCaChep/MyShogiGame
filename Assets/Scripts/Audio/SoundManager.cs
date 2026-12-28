@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Shogi.Core
 {
     /// <summary>
-    /// Triển khai IAudioService trên Unity AudioSource, hỗ trợ chỉnh âm lượng qua Slider.
+    /// Triển khai IAudioService trên Unity AudioSource, phát hiệu ứng âm thanh theo GameConfig.SfxVolume.
     /// </summary>
     [RequireComponent(typeof(AudioSource))]
     public sealed class SoundManager : MonoBehaviour, IAudioService
@@ -26,11 +26,11 @@ namespace Shogi.Core
 
         public float MasterVolume
         {
-            get => GameConfig.MasterVolume;
-            set => GameConfig.MasterVolume = value;
+            get => GameConfig.SfxVolume;
+            set => GameConfig.SfxVolume = value;
         }
 
-        public bool IsMuted => !GameConfig.SoundEnabled;
+        public bool IsMuted => GameConfig.SfxVolume <= 0.001f;
 
         private void Awake()
         {
@@ -51,7 +51,7 @@ namespace Shogi.Core
         {
             if (IsMuted || clip == null || audioSource == null) return;
             audioSource.pitch = randomizePitch ? Random.Range(0.94f, 1.06f) : 1f;
-            audioSource.PlayOneShot(clip, MasterVolume * GameConfig.SfxVolume);
+            audioSource.PlayOneShot(clip, GameConfig.SfxVolume);
         }
     }
 }

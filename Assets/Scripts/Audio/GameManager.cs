@@ -397,11 +397,20 @@ namespace Shogi.Core
                 capOwner = captured.Owner;
                 capPromoted = captured.IsPromoted;
 
-                if (captured.Type == PieceType.King)
+                if (captured != null)
                 {
-                    boardView.RenderBoard(board);
-                    EndGame(CurrentTurn, "King captured");
-                    return;
+                    if (captured.Type == PieceType.King)
+                    {
+                        // Luật Shogi không cho phép ăn Vua trực tiếp (trận đấu luôn kết thúc bằng Checkmate).
+                        board.SetPiece(from, movingPiece);
+                        board.SetPiece(to, captured);
+                        return;
+                    }
+
+                    capOwner = captured.Owner;
+                    capPromoted = captured.IsPromoted;
+                    captured.ChangeOwner(CurrentTurn);
+                    GetKomadai(CurrentTurn).AddPiece(captured.Type);
                 }
 
                 captured.ChangeOwner(CurrentTurn);
