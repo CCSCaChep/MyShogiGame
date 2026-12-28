@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.InputSystem;
 using TMPro;
 using Shogi.Core;
 
@@ -16,15 +17,13 @@ namespace Shogi.StoryMode
             public PieceType type;
             public bool isPromoted;
             public Vector2Int gridPos;
-            public Vector3 worldPos;
-            public GameObject viewObj;
         }
 
         [Header("UI Panels & 7x7 Grid")]
         [SerializeField] private GameObject battleCanvasRoot;
-        [SerializeField] private Transform gridContainer;        // GridLayoutGroup 7x7
-        [SerializeField] private GameObject cellPrefab;          // Ô 7x7 (Image)
-        [SerializeField] private TextMeshProUGUI[] comboSlots = new TextMeshProUGUI[3]; // Bảng đỏ 3 cột bên LeftPanel
+        [SerializeField] private Transform gridContainer;
+        [SerializeField] private GameObject cellPrefab;
+        [SerializeField] private TextMeshProUGUI[] comboSlots = new TextMeshProUGUI[3];
         [SerializeField] private TextMeshProUGUI heartsText;
         [SerializeField] private TextMeshProUGUI waveText;
         [SerializeField] private TextMeshProUGUI timerText;
@@ -36,9 +35,16 @@ namespace Shogi.StoryMode
         [SerializeField] private float enemyStepDelay = 0.25f;
         [SerializeField] private float enemySpeedTilesPerSec = 6.0f;
 
-        [Header("Colors")]
-        [SerializeField] private Color tileNormalColor = new Color(0.84f, 0.72f, 0.52f);
+        [Header("Tile Visuals (Edge / Even / Odd)")]
+        [SerializeField] private Sprite tileEdgeSprite;
+        [SerializeField] private Sprite tileEvenSprite;
+        [SerializeField] private Sprite tileOddSprite;
+        [SerializeField] private Color tileEdgeColor = new Color(0.55f, 0.42f, 0.28f);
+        [SerializeField] private Color tileEvenColor = new Color(0.86f, 0.75f, 0.56f);
+        [SerializeField] private Color tileOddColor = new Color(0.76f, 0.64f, 0.45f);
         [SerializeField] private Color tileOutOfBoundsColor = new Color(0.18f, 0.14f, 0.10f);
+
+        [Header("Entity Colors")]
         [SerializeField] private Color mainColor = new Color(0.20f, 0.75f, 0.45f);
         [SerializeField] private Color enemyColor = new Color(0.82f, 0.25f, 0.22f);
         [SerializeField] private Color promotedEnemyColor = new Color(0.95f, 0.55f, 0.15f);
@@ -46,13 +52,12 @@ namespace Shogi.StoryMode
         private const int ViewSize = 7;
         private const int ViewHalf = 3;
 
-        private Image[,] viewCells = new Image[ViewSize, ViewSize];
-        private TextMeshProUGUI[,] viewLabels = new TextMeshProUGUI[ViewSize, ViewSize];
+        private readonly Image[,] viewCells = new Image[ViewSize, ViewSize];
+        private readonly TextMeshProUGUI[,] viewLabels = new TextMeshProUGUI[ViewSize, ViewSize];
 
         private readonly List<ComboDirection> queuedCombos = new List<ComboDirection>(3);
         private readonly List<ArenaEnemy> enemies = new List<ArenaEnemy>();
 
-        private BattleConfigData activeConfig;
         private WeaponData activeWeapon;
         private PieceType activeBossType;
         private int mapSize = 9;
@@ -103,7 +108,6 @@ namespace Shogi.StoryMode
         public void StartBattle(PieceType bossType, BattleConfigData config, WeaponData weapon, int baseHearts, Action<bool, PieceType> callback)
         {
             activeBossType = bossType;
-            activeConfig = config;
             activeWeapon = weapon;
             onBattleFinished = callback;
 
@@ -166,17 +170,18 @@ namespace Shogi.StoryMode
 
         private void HandleComboInput()
         {
-            if (queuedCombos.Count >= 3) return;
+            if (queuedCombos.Count >= 3 || Keyboard.current == null) return;
+            var kb = Keyboard.current;
 
-            if (Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.UpArrow))
+            if (kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame)
                 AddCombo(ComboDirection.Up);
-            else if (Input.GetKeyDown(KeyCode.S) || Input.GetKeyDown(KeyCode.DownArrow))
+            else if (kb.sKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame)
                 AddCombo(ComboDirection.Down);
-            else if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow))
+            else if (kb.aKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame)
                 AddCombo(ComboDirection.Left);
-            else if (Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow))
+            else if (kb.dKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame)
                 AddCombo(ComboDirection.Right);
-            else if (Input.GetKeyDown(KeyCode.Space))
+            else if (kb.spaceKey.wasPressedThisFrame)
                 AddCombo(ComboDirection.WaitOrStrike);
         }
 
@@ -221,7 +226,6 @@ namespace Shogi.StoryMode
             queuedCombos.Clear();
             RefreshComboUI();
 
-            // Chuyển sang lượt địch (Cooldown 3.0s)
             isPlayerTurnPhase = false;
             currentTimer = enemyCooldown;
             isExecutingTurn = false;
@@ -234,7 +238,6 @@ namespace Shogi.StoryMode
                 ArenaEnemy e = enemies[i];
                 if (e.gridPos != mainPos) continue;
 
-                // Quy tắc vũ khí: chỉ chặn hướng dọc -> đâm ngang mất tim
                 if (activeWeapon != null && activeWeapon.onlyBlockVertical && moveDir.x != 0)
                 {
                     TakeDamage(1);
@@ -243,11 +246,28 @@ namespace Shogi.StoryMode
 
                 if (isMainActivelyMoving)
                 {
-                    enemies.RemoveAt(i);
-                    killsThisWave++;
-                    totalKills++;
-                    CheckWaveProgression();
+                    RemoveEnemyAt(i, countAsKill: true);
                 }
+            }
+        }
+
+        private void RemoveEnemyAt(int index, bool countAsKill)
+        {
+            int removedId = enemies[index].id;
+            enemies.RemoveAt(index);
+
+            for (int i = 0; i < enemies.Count; i++)
+            {
+                if (enemies[i].id > removedId)
+                    enemies[i].id -= 1;
+            }
+            nextEnemyId = Mathf.Max(1, enemies.Count + 1);
+
+            if (countAsKill)
+            {
+                killsThisWave++;
+                totalKills++;
+                CheckWaveProgression();
             }
         }
 
@@ -262,31 +282,36 @@ namespace Shogi.StoryMode
             {
                 if (!enemies.Contains(enemy)) continue;
 
-                // Kiểm tra phong cấp giữa trận cho Tốt, Thương, Mã khi vượt qua hàng Main
                 if (!enemy.isPromoted && IsNonRetreatingPiece(enemy.type) && enemy.gridPos.y < mainPos.y)
                 {
                     enemy.isPromoted = true;
-                    // Đi 1 bước kiểu Tướng Vàng
                     StepEnemyTowardMain(enemy, asGold: true);
                     Render7x7Window();
                     yield return new WaitForSeconds(stepDuration * 0.5f);
                     if (!isBattleActive) yield break;
                 }
 
-                // Bước di chuyển thường
                 StepEnemyTowardMain(enemy, asGold: false);
+
+                int idx = enemies.IndexOf(enemy);
+                if (idx >= 0)
+                {
+                    bool outOfView = Mathf.Abs(enemy.gridPos.x - mainPos.x) > ViewHalf ||
+                                     Mathf.Abs(enemy.gridPos.y - mainPos.y) > ViewHalf;
+                    if (outOfView)
+                        RemoveEnemyAt(idx, countAsKill: false);
+                }
+
                 Render7x7Window();
 
                 if (!isBattleActive) yield break;
                 yield return new WaitForSeconds(enemyStepDelay);
             }
 
-            // ID cuối cùng hoàn tất -> Respawn bù quân
             SpawnEnemiesToMinimum();
             Render7x7Window();
             RefreshAllUI();
 
-            // Quay lại lượt Main (Cooldown 2.5s)
             isPlayerTurnPhase = true;
             currentTimer = playerCooldown;
             isExecutingTurn = false;
@@ -317,15 +342,12 @@ namespace Shogi.StoryMode
 
             Vector2Int target = enemy.gridPos + step;
             if (!IsInsideMap(target)) return;
-
-            // Tránh đè lên địch khác
             if (enemies.Exists(other => other != enemy && other.gridPos == target)) return;
 
             enemy.gridPos = target;
 
             if (enemy.gridPos == mainPos)
             {
-                // Main đứng yên bị địch đâm vào -> mất 1 tim
                 TakeDamage(1);
             }
         }
@@ -403,6 +425,7 @@ namespace Shogi.StoryMode
 
                     if (!IsInsideMap(mapCoord))
                     {
+                        img.sprite = null;
                         img.color = tileOutOfBoundsColor;
                         if (lbl != null) lbl.text = "";
                         continue;
@@ -410,6 +433,7 @@ namespace Shogi.StoryMode
 
                     if (mapCoord == mainPos)
                     {
+                        img.sprite = null;
                         img.color = mainColor;
                         if (lbl != null) lbl.text = "歩";
                         continue;
@@ -418,12 +442,31 @@ namespace Shogi.StoryMode
                     ArenaEnemy enemy = enemies.Find(e => e.gridPos == mapCoord);
                     if (enemy != null)
                     {
+                        img.sprite = null;
                         img.color = enemy.isPromoted ? promotedEnemyColor : enemyColor;
                         if (lbl != null) lbl.text = GetShortKanji(enemy.type, enemy.isPromoted);
                     }
                     else
                     {
-                        img.color = tileNormalColor;
+                        bool isEdge = (mx == 0 || mx == mapSize - 1 || my == 0 || my == mapSize - 1);
+                        bool isEven = ((mx + my) % 2 == 0);
+
+                        if (isEdge)
+                        {
+                            img.sprite = tileEdgeSprite;
+                            img.color = tileEdgeSprite != null ? Color.white : tileEdgeColor;
+                        }
+                        else if (isEven)
+                        {
+                            img.sprite = tileEvenSprite;
+                            img.color = tileEvenSprite != null ? Color.white : tileEvenColor;
+                        }
+                        else
+                        {
+                            img.sprite = tileOddSprite;
+                            img.color = tileOddSprite != null ? Color.white : tileOddColor;
+                        }
+
                         if (lbl != null) lbl.text = "";
                     }
                 }

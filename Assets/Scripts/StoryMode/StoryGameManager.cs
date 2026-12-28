@@ -2,6 +2,8 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.SceneManagement;
+using UnityEngine.InputSystem;
 using TMPro;
 using Shogi.Core;
 using Shogi.View;
@@ -11,18 +13,25 @@ namespace Shogi.StoryMode
     public sealed class StoryGameManager : MonoBehaviour
     {
         [Header("Developer Options")]
-        [Tooltip("Bật để khóa skin mặc định trong Story Mode")]
         [SerializeField] private bool useDefaultSkinOnly = true;
 
         [Header("Core References")]
         [SerializeField] private BoardView boardView;
         [SerializeField] private BattleArenaController battleArena;
+        [SerializeField] private string menuSceneName = "MenuScene";
+
+        [Header("Top/Right HUD (Optional)")]
+        [SerializeField] private Button settingsButton;
+        [SerializeField] private Button homeButton;
+        [SerializeField] private Button shopButton;
+        [SerializeField] private Button statsButton;
+        [SerializeField] private GameObject settingsPanel;
 
         [Header("Story UI Panels")]
-        [SerializeField] private GameObject introStoryPanel;       // Cảnh cốt truyện mở đầu (không thể cắt)
+        [SerializeField] private GameObject introStoryPanel;
         [SerializeField] private GameObject shopPanel;
         [SerializeField] private GameObject statsPanel;
-        [SerializeField] private GameObject postBattleChoicePanel; // Popup Giao cho Lãnh chúa / Giữ lại
+        [SerializeField] private GameObject postBattleChoicePanel;
         [SerializeField] private GameObject endingPanel;
 
         [Header("HUD Text")]
@@ -50,8 +59,8 @@ namespace Shogi.StoryMode
         private readonly Komadai goteKomadai = new Komadai(PlayerSide.Gote);
         private readonly Komadai mainKomadai = new Komadai(PlayerSide.Sente);
 
-        private StoryTurnPhase currentPhase = StoryTurnPhase.Sente;
-        private BoardPos mainPos = new BoardPos(4, 2); // Thay quân Tốt giữa bàn cờ
+        private StoryTurnPhase currentPhase = StoryTurnPhase.Main;
+        private BoardPos mainPos = new BoardPos(4, 2);
         private BoardPos? selectedPos = null;
         private List<BoardPos> validMoves = new List<BoardPos>();
 
@@ -59,8 +68,8 @@ namespace Shogi.StoryMode
         private int gold = 0;
         private int baseHearts = 3;
         private bool hasCapturedSenteKing = false;
-        private int consecutiveStalemateRounds = 0;
         private bool isWaitingInput = false;
+        private bool isInBattle = false;
         private bool isGameEnded = false;
 
         private PieceType lastDefeatedType;
@@ -72,6 +81,11 @@ namespace Shogi.StoryMode
             if (handOverButton != null) handOverButton.onClick.AddListener(OnChooseHandOver);
             if (keepInKomadaiButton != null) keepInKomadaiButton.onClick.AddListener(OnChooseKeepInKomadai);
 
+            if (settingsButton != null) settingsButton.onClick.AddListener(ToggleSettingsPanel);
+            if (homeButton != null) homeButton.onClick.AddListener(ReturnToMenuWithoutSaving);
+            if (shopButton != null) shopButton.onClick.AddListener(ToggleShopPanel);
+            if (statsButton != null) statsButton.onClick.AddListener(ToggleStatsPanel);
+
             if (introStoryPanel != null)
             {
                 introStoryPanel.SetActive(true);
@@ -82,7 +96,14 @@ namespace Shogi.StoryMode
             }
         }
 
-        /// <summary>Gắn vào nút "Tiếp tục" ở cuối cảnh cốt truyện mở đầu.</summary>
+        private void Update()
+        {
+            if (!isInBattle && !isGameEnded && Keyboard.current != null && Keyboard.current.bKey.wasPressedThisFrame)
+            {
+                EnterBattleMode(PieceType.Pawn, mainPos, PlayerSide.Gote);
+            }
+        }
+
         public void OnIntroStoryFinished()
         {
             if (introStoryPanel != null) introStoryPanel.SetActive(false);
@@ -91,60 +112,72 @@ namespace Shogi.StoryMode
 
         public void StartStoryBoard()
         {
+            StopAllCoroutines();
             board.SetupStandardBoard();
             senteKomadai.Reset();
             goteKomadai.Reset();
             mainKomadai.Reset();
 
-            mainPos = new BoardPos(4, 2); // Đứng thay vị trí Tốt giữa bàn cờ Sente
+            mainPos = new BoardPos(4, 2);
             trust = 0f;
             gold = 0;
             hasCapturedSenteKing = false;
-            consecutiveStalemateRounds = 0;
+            isInBattle = false;
             isGameEnded = false;
+            selectedPos = null;
+            validMoves.Clear();
 
             boardView.CreateGrid(HandleTileClick);
             boardView.RenderBoard(board);
+            boardView.ClearAllHighlights();
 
-            currentPhase = StoryTurnPhase.Sente;
+            currentPhase = StoryTurnPhase.Main;
+            isWaitingInput = true;
             RefreshHUD();
-            StartCoroutine(RunBotPhaseCoroutine(PlayerSide.Sente));
+            boardView.HighlightSelection(mainPos, GetMainKingLikeMoves(mainPos));
         }
 
         public bool IsUsingDefaultSkinOnly() => useDefaultSkinOnly;
 
+        public void ToggleSettingsPanel()
+        {
+            if (settingsPanel != null) settingsPanel.SetActive(!settingsPanel.activeSelf);
+        }
+
         public void ToggleShopPanel()
         {
             if (shopPanel != null) shopPanel.SetActive(!shopPanel.activeSelf);
+            RefreshHUD();
         }
 
         public void ToggleStatsPanel()
         {
-            if (statsPanel == null) return;
-            bool next = !statsPanel.activeSelf;
-            statsPanel.SetActive(next);
-            if (next && statsSummaryText != null)
-            {
-                statsSummaryText.text =
-                    $"Tín nhiệm (Trust): {trust:0.0} ({StoryBalanceTable.EvaluateTrustLevel(trust)})\n" +
-                    $"Vàng: {gold}\n" +
-                    $"Máu tối đa: {baseHearts}\n" +
-                    $"Vũ khí: {(defaultWeapon != null ? defaultWeapon.weaponName : "Kiếm gỗ")}";
-            }
+            if (statsPanel != null) statsPanel.SetActive(!statsPanel.activeSelf);
+            RefreshHUD();
+        }
+
+        public void ReturnToMenuWithoutSaving()
+        {
+            StopAllCoroutines();
+            SceneManager.LoadScene(menuSceneName);
         }
 
         private void HandleTileClick(BoardPos clicked)
         {
-            if (isGameEnded || currentPhase != StoryTurnPhase.Main || !isWaitingInput) return;
+            if (isGameEnded || isInBattle || currentPhase != StoryTurnPhase.Main || !isWaitingInput)
+                return;
 
             if (selectedPos.HasValue && validMoves.Contains(clicked))
             {
                 BoardPos from = selectedPos.Value;
-                selectedPos = null;
-                validMoves.Clear();
-                boardView.ClearAllHighlights();
-
+                ClearSelection();
                 ExecuteMainMove(from, clicked);
+                return;
+            }
+
+            if (selectedPos.HasValue)
+            {
+                ClearSelection();
                 return;
             }
 
@@ -156,7 +189,13 @@ namespace Shogi.StoryMode
             }
         }
 
-        /// <summary>Main di chuyển 1 ô mọi hướng như quân Vua.</summary>
+        private void ClearSelection()
+        {
+            selectedPos = null;
+            validMoves.Clear();
+            boardView.ClearAllHighlights();
+        }
+
         private List<BoardPos> GetMainKingLikeMoves(BoardPos pos)
         {
             var result = new List<BoardPos>();
@@ -184,12 +223,7 @@ namespace Shogi.StoryMode
             Piece target = board.GetPiece(to);
             if (target != null)
             {
-                // Kích hoạt Battle Mode khi Main ăn quân địch (hoặc quân Sente khi Trust <= -2)
-                isWaitingInput = false;
-                pendingBattleTargetPos = to;
-                pendingBattleTargetOwner = target.Owner;
-                BattleConfigData cfg = battleConfigs.Find(c => c != null && c.bossType == target.Type);
-                battleArena.StartBattle(target.Type, cfg, defaultWeapon, baseHearts, OnBattleFinished);
+                EnterBattleMode(target.Type, to, target.Owner);
                 return;
             }
 
@@ -199,23 +233,46 @@ namespace Shogi.StoryMode
             AdvanceTurnPhase();
         }
 
+        public void EnterBattleMode(PieceType enemyType, BoardPos targetPos, PlayerSide targetOwner)
+        {
+            isWaitingInput = false;
+            isInBattle = true;
+            StopAllCoroutines();
+            ClearSelection();
+
+            pendingBattleTargetPos = targetPos;
+            pendingBattleTargetOwner = targetOwner;
+
+            if (battleArena == null)
+            {
+                Debug.LogWarning("[StoryMode] Chưa gắn BattleArenaController! Tạm coi như thắng.");
+                OnBattleFinished(true, enemyType);
+                return;
+            }
+
+            BattleConfigData cfg = battleConfigs.Find(c => c != null && c.bossType == enemyType);
+            battleArena.StartBattle(enemyType, cfg, defaultWeapon, baseHearts, OnBattleFinished);
+        }
+
         private void OnBattleFinished(bool won, PieceType defeatedType)
         {
+            isInBattle = false;
+
             if (!won)
             {
-                // Thua Battle Mode -> kết thúc nhánh
-                TriggerEnding(StoryEndingType.Ending4_StalemateDraw, "Bạn đã gục ngã trong giao tranh!");
+                TriggerEnding(StoryEndingType.Ending4_StalemateDraw, "Ending 4: Bạn đã gục ngã trong giao tranh!");
                 return;
             }
 
             lastDefeatedType = defeatedType;
-            Piece captured = board.GetPiece(pendingBattleTargetPos);
-            board.SetPiece(pendingBattleTargetPos, null);
-            board.MovePiece(mainPos, pendingBattleTargetPos);
-            mainPos = pendingBattleTargetPos;
+            if (!pendingBattleTargetPos.Equals(mainPos))
+            {
+                board.SetPiece(pendingBattleTargetPos, null);
+                board.MovePiece(mainPos, pendingBattleTargetPos);
+                mainPos = pendingBattleTargetPos;
+            }
             boardView.RenderBoard(board);
 
-            // Kiểm tra điều kiện Ending khi ăn Vua
             if (defeatedType == PieceType.King)
             {
                 if (pendingBattleTargetOwner == PlayerSide.Sente)
@@ -226,25 +283,29 @@ namespace Shogi.StoryMode
                 else
                 {
                     if (hasCapturedSenteKing)
-                        TriggerEnding(StoryEndingType.Ending3_UsurperVictory, "Ending 3: Kẻ Soán Ngôi — Ăn Vua Gote sau khi đã ăn Vua Sente.");
+                        TriggerEnding(StoryEndingType.Ending3_UsurperVictory, "Ending 3: Kẻ Soán Ngôi");
                     else if (trust >= 0f)
-                        TriggerEnding(StoryEndingType.Ending1_LoyalVictory, "Ending 1: Trung Thần — Ăn Vua Gote khi Tín nhiệm >= 0.");
+                        TriggerEnding(StoryEndingType.Ending1_LoyalVictory, "Ending 1: Trung Thần");
                     else if (StoryBalanceTable.EvaluateTrustLevel(trust) <= TrustLevel.LevelMinus2_Hostile)
-                        TriggerEnding(StoryEndingType.Ending2_RogueVictory, "Ending 2: Phản Đồ Độc Lập — Ăn Vua Gote khi Tín nhiệm ở mức -2 trở xuống.");
+                        TriggerEnding(StoryEndingType.Ending2_RogueVictory, "Ending 2: Phản Đồ Độc Lập");
                     else
-                        TriggerEnding(StoryEndingType.Ending1_LoyalVictory, "Chiến thắng!");
+                        TriggerEnding(StoryEndingType.Ending1_LoyalVictory, "Ending 1: Trung Thần");
                     return;
                 }
             }
 
-            // Hiện lựa chọn Hậu chiến
+            if (postBattleChoicePanel == null)
+            {
+                OnChooseHandOver();
+                return;
+            }
+
             PieceRewardInfo info = StoryBalanceTable.GetInfo(defeatedType);
             if (handOverLabel != null)
                 handOverLabel.text = $"Giao cho Lãnh chúa (+{info.goldReward} Vàng, +{info.trustScore:0.0} Trust)";
             if (keepLabel != null)
                 keepLabel.text = $"Giữ vào Komadai ({-1.5f * info.trustScore:0.0} Trust)";
-            if (postBattleChoicePanel != null)
-                postBattleChoicePanel.SetActive(true);
+            postBattleChoicePanel.SetActive(true);
         }
 
         private void OnChooseHandOver()
@@ -252,14 +313,6 @@ namespace Shogi.StoryMode
             PieceRewardInfo info = StoryBalanceTable.GetInfo(lastDefeatedType);
             gold += info.goldReward;
             ModifyTrust(info.trustScore);
-
-            // Từ Bạc trở xuống 90% bị loại khỏi bàn cờ; từ Vàng trở lên đưa vào Komadai của Sente
-            bool isGoldOrHigher = lastDefeatedType == PieceType.Gold ||
-                                  lastDefeatedType == PieceType.Bishop ||
-                                  lastDefeatedType == PieceType.Rook;
-            if (isGoldOrHigher || UnityEngine.Random.value > 0.9f)
-                senteKomadai.AddPiece(lastDefeatedType);
-
             ClosePostBattleChoice();
         }
 
@@ -281,50 +334,44 @@ namespace Shogi.StoryMode
         private IEnumerator RunBotPhaseCoroutine(PlayerSide side)
         {
             yield return new WaitForSeconds(0.45f);
-            if (isGameEnded) yield break;
+            if (isGameEnded || isInBattle) yield break;
 
-            // Độ thông minh Bot giảm nhẹ khi Main giữ nhiều quân trong Komadai
-            BotDifficulty diff = mainKomadai.GetCount(PieceType.Pawn) + mainKomadai.GetCount(PieceType.Rook) >= 3
-                ? BotDifficulty.Easy
-                : BotDifficulty.Medium;
+            Piece mainPieceRef = board.GetPiece(mainPos);
+            bool hideMainFromSente = (side == PlayerSide.Sente && mainPieceRef != null);
+            if (hideMainFromSente) board.SetPiece(mainPos, null);
 
             Komadai ownHand = side == PlayerSide.Sente ? senteKomadai : goteKomadai;
             Komadai oppHand = side == PlayerSide.Sente ? goteKomadai : senteKomadai;
-            BotMove? move = bot.ChooseMove(board, ownHand, oppHand, side, ruleValidator, diff);
+            BotMove? move = bot.ChooseMove(board, ownHand, oppHand, side, ruleValidator, BotDifficulty.Medium);
 
-            if (!move.HasValue)
+            if (hideMainFromSente) board.SetPiece(mainPos, mainPieceRef);
+
+            if (move.HasValue)
             {
-                consecutiveStalemateRounds++;
-                if (consecutiveStalemateRounds >= 3)
-                {
-                    TriggerEnding(StoryEndingType.Ending4_StalemateDraw, "Ending 4: Hòa — Một bên hết nước đi hợp lệ 3 lần liên tiếp.");
-                    yield break;
-                }
-            }
-            else
-            {
-                consecutiveStalemateRounds = 0;
                 BotMove m = move.Value;
                 if (m.IsDrop)
                 {
-                    ownHand.RemovePiece(m.PieceType);
-                    board.SetPiece(m.To, PieceFactory.Create(m.PieceType, side));
+                    if (!m.To.Equals(mainPos))
+                    {
+                        ownHand.RemovePiece(m.PieceType);
+                        board.SetPiece(m.To, PieceFactory.Create(m.PieceType, side));
+                    }
                 }
                 else
                 {
-                    Piece target = board.GetPiece(m.To);
-                    if (m.To.Equals(mainPos))
+                    Piece movingPiece = board.GetPiece(m.From);
+                    if (m.To.Equals(mainPos) && movingPiece != null && side == PlayerSide.Gote)
                     {
-                        // Bị địch tấn công -> vào Battle Mode
-                        pendingBattleTargetPos = m.To;
-                        pendingBattleTargetOwner = side;
-                        BattleConfigData cfg = battleConfigs.Find(c => c != null && c.bossType == board.GetPiece(m.From)?.Type);
-                        battleArena.StartBattle(board.GetPiece(m.From).Type, cfg, defaultWeapon, baseHearts, OnBattleFinished);
+                        EnterBattleMode(movingPiece.Type, m.To, side);
                         yield break;
                     }
 
-                    board.MovePiece(m.From, m.To);
-                    if (target != null) ownHand.AddPiece(target.Type);
+                    Piece target = board.GetPiece(m.To);
+                    if (!m.To.Equals(mainPos))
+                    {
+                        board.MovePiece(m.From, m.To);
+                        if (target != null) ownHand.AddPiece(target.Type);
+                    }
                 }
                 boardView.RenderBoard(board);
             }
@@ -334,21 +381,26 @@ namespace Shogi.StoryMode
 
         private void AdvanceTurnPhase()
         {
-            if (isGameEnded) return;
+            if (isGameEnded || isInBattle) return;
 
             currentPhase = currentPhase switch
             {
-                StoryTurnPhase.Sente => StoryTurnPhase.Main,
                 StoryTurnPhase.Main  => StoryTurnPhase.Gote,
-                _                    => StoryTurnPhase.Sente
+                StoryTurnPhase.Gote  => StoryTurnPhase.Sente,
+                _                    => StoryTurnPhase.Main
             };
 
             RefreshHUD();
 
             if (currentPhase == StoryTurnPhase.Main)
+            {
                 isWaitingInput = true;
+                boardView.HighlightSelection(mainPos, GetMainKingLikeMoves(mainPos));
+            }
             else
+            {
                 StartCoroutine(RunBotPhaseCoroutine(currentPhase == StoryTurnPhase.Sente ? PlayerSide.Sente : PlayerSide.Gote));
+            }
         }
 
         private void ModifyTrust(float delta)
@@ -359,7 +411,10 @@ namespace Shogi.StoryMode
         private void TriggerEnding(StoryEndingType type, string desc)
         {
             isGameEnded = true;
+            isInBattle = false;
+            isWaitingInput = false;
             StopAllCoroutines();
+
             if (endingPanel != null) endingPanel.SetActive(true);
             if (endingTitleText != null) endingTitleText.text = type.ToString();
             if (endingDescText != null) endingDescText.text = desc;
@@ -369,7 +424,11 @@ namespace Shogi.StoryMode
         {
             if (turnText != null) turnText.text = $"Lượt: {currentPhase}";
             if (trustText != null) trustText.text = $"Trust: {trust:0.0} ({StoryBalanceTable.EvaluateTrustLevel(trust)})";
-            if (goldText != null) goldText.text = $"Vàng: {gold}";
+            if (goldText != null) goldText.text = $"Gold: {gold}";
+            if (statsSummaryText != null)
+            {
+                statsSummaryText.text = $"Trust: {trust:0.0}\nGold: {gold}\nHP: {baseHearts}";
+            }
         }
     }
 }

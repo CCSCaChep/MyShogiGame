@@ -11,10 +11,6 @@ using Shogi.Core;
 
 namespace Shogi.UI
 {
-    /// <summary>
-    /// Điều phối Menu chính 8 nút, các hộp thoại Modal (hỗ trợ gom trong PanelList),
-    /// popup xác nhận ván mới cho Play & Local 2P, cài đặt BGM/SFX/Darkness, Reset thống kê và Story Mode.
-    /// </summary>
     public sealed class MainMenuController : MonoBehaviour
     {
         [Header("Scene Names")]
@@ -41,6 +37,12 @@ namespace Shogi.UI
         [SerializeField] private Button confirmCancelButton;
         [SerializeField] private TextMeshProUGUI confirmMessageText;
 
+        [Header("Reset Confirmation Popup")]
+        [SerializeField] private GameObject confirmResetPanel;
+        [SerializeField] private Button confirmResetYesButton;
+        [SerializeField] private Button confirmResetCancelButton;
+        [SerializeField] private TextMeshProUGUI confirmResetMessageText;
+
         [Header("Modal Backdrop & Sub Panels")]
         [SerializeField] private GameObject modalBackdrop;
         [SerializeField] private GameObject settingsPanel;
@@ -58,6 +60,7 @@ namespace Shogi.UI
         [SerializeField] private Button closeExtraButton;
         [SerializeField] private Button closeAboutUsButton;
         [SerializeField] private Button resetRecordsButton;
+        [SerializeField] private Button resetGameButton;
 
         [Header("Settings Controls")]
         [SerializeField] private Slider bgmSlider;
@@ -70,6 +73,7 @@ namespace Shogi.UI
 
         private readonly ISaveRepository saveRepository = new PlayerPrefsSaveRepository();
         private GameMode pendingNewGameMode = GameMode.VsBot;
+        private bool pendingResetAll = false;
 
         private void Start()
         {
@@ -89,6 +93,9 @@ namespace Shogi.UI
             if (confirmStartNewButton != null) confirmStartNewButton.onClick.AddListener(OnConfirmStartNewGame);
             if (confirmCancelButton != null) confirmCancelButton.onClick.AddListener(CloseAllSubPanels);
 
+            if (confirmResetYesButton != null) confirmResetYesButton.onClick.AddListener(ExecuteConfirmedReset);
+            if (confirmResetCancelButton != null) confirmResetCancelButton.onClick.AddListener(CloseAllSubPanels);
+
             if (settingsButton != null) settingsButton.onClick.AddListener(() => TogglePanel(settingsPanel));
             if (openSkinButton != null) openSkinButton.onClick.AddListener(() => TogglePanel(skinPanel));
             if (achievementButton != null) achievementButton.onClick.AddListener(OnClickAchievement);
@@ -96,7 +103,9 @@ namespace Shogi.UI
             if (aboutUsButton != null) aboutUsButton.onClick.AddListener(() => TogglePanel(aboutUsPanel));
             if (quitButton != null) quitButton.onClick.AddListener(() => Application.Quit());
             if (secretGameButton != null) secretGameButton.onClick.AddListener(OnClickOpenStoryMode);
-            if (resetRecordsButton != null) resetRecordsButton.onClick.AddListener(OnClickResetRecords);
+
+            if (resetRecordsButton != null) resetRecordsButton.onClick.AddListener(() => OpenResetConfirm(resetAll: false));
+            if (resetGameButton != null) resetGameButton.onClick.AddListener(() => OpenResetConfirm(resetAll: true));
 
             if (closeSettingsButton != null) closeSettingsButton.onClick.AddListener(CloseAllSubPanels);
             if (closeSkinButton != null) closeSkinButton.onClick.AddListener(() => TogglePanel(settingsPanel));
@@ -211,12 +220,44 @@ namespace Shogi.UI
             TogglePanel(achievementPanel);
         }
 
-        private void OnClickResetRecords()
+        private void OpenResetConfirm(bool resetAll)
         {
-            saveRepository.ResetStats();
+            pendingResetAll = resetAll;
+
+            if (confirmResetPanel == null)
+            {
+                ExecuteConfirmedReset();
+                return;
+            }
+
+            if (confirmResetMessageText != null)
+            {
+                confirmResetMessageText.text = resetAll
+                    ? "Reset ALL game data, settings & achievements?\nThis action cannot be undone."
+                    : "Reset all achievements & records?\nThis action cannot be undone.";
+            }
+
+            TogglePanel(confirmResetPanel);
+        }
+
+        private void ExecuteConfirmedReset()
+        {
+            if (pendingResetAll)
+            {
+                PlayerPrefs.DeleteAll();
+                PlayerPrefs.Save();
+            }
+            else
+            {
+                saveRepository.ResetStats();
+            }
+
+            RefreshContinueButtonState();
+            RefreshSecretButton();
             if (achievementText != null)
                 achievementText.text = saveRepository.BuildAchievementSummary();
-            RefreshSecretButton();
+
+            CloseAllSubPanels();
         }
 
         private void RefreshSecretButton()
@@ -244,7 +285,6 @@ namespace Shogi.UI
                 modalBackdrop.transform.SetAsLastSibling();
             }
 
-            // Nếu panel nằm trong PanelList thì đẩy cả PanelList lên TRÊN ModalBackdrop
             Transform panelParent = target.transform.parent;
             if (panelParent != null && modalBackdrop != null && panelParent != modalBackdrop.transform.parent)
                 panelParent.SetAsLastSibling();
@@ -252,7 +292,6 @@ namespace Shogi.UI
             target.SetActive(true);
             target.transform.SetAsLastSibling();
 
-            // Giữ BrightnessOverlay luôn ở lớp trên cùng để chỉnh độ tối phủ đều cả các bảng
             if (brightnessOverlay != null)
                 brightnessOverlay.transform.SetAsLastSibling();
         }
@@ -261,6 +300,7 @@ namespace Shogi.UI
         {
             if (modalBackdrop != null) modalBackdrop.SetActive(false);
             if (confirmNewGamePanel != null) confirmNewGamePanel.SetActive(false);
+            if (confirmResetPanel != null) confirmResetPanel.SetActive(false);
             if (settingsPanel != null) settingsPanel.SetActive(false);
             if (skinPanel != null) skinPanel.SetActive(false);
             if (achievementPanel != null) achievementPanel.SetActive(false);

@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1adf1b358cd04f799b1fdeea0d02921, type: 3}
+  m_Name: WoodSword
+  m_EditorClassIdentifier: Assembly-CSharp::Shogi.StoryMode.WeaponData
+  weaponName: "Ki\u1EBFm G\u1ED7"
+  icon: {fileID: 0}
+  usageText: "Khi Main \u0111ang ch\u1EE7 \u0111\u1ED9ng di chuy\u1EC3n m\xE0 va ch\u1EA1m \u0111\u1ECBch -> Main \u0103n \u0111\u1ECBch. \u0110\u1EE9ng y\xEAn b\u1ECB \u0111\xE2m -> m\u1EA5t 1 tim."
+  validCombos:
+  - "WASD / M\u0169i t\xEAn"
+  - "Space (Ch\u1EDD/Ch\xE9m)"
+  onlyBlockVertical: 0
+  bonusMaxHearts: 0

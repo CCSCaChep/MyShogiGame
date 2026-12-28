@@ -12,6 +12,69 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bb1353cc5c40e4489b6a1fd09714c2d0, type: 3}
   m_Name: GameThemeCatalog
   m_EditorClassIdentifier: Assembly-CSharp::Shogi.Core.ThemeCatalog
-  backgrounds: []
-  boardSkins: []
-  pieceSkins: []
+  backgrounds:
+  - displayName: Default
+    menuBackground: {fileID: 4221039985819684893, guid: db3f9cec04bbe428cbfdb22f1727e5a9, type: 3}
+    dimColor: {r: 1, g: 1, b: 1, a: 1}
+  - displayName: Purple Incursion
+    menuBackground: {fileID: 833574157983481386, guid: 93b7fe683aee44600a224541edb2979a, type: 3}
+    dimColor: {r: 1, g: 1, b: 1, a: 1}
+  boardSkins:
+  - displayName: Default
+    boardSprite: {fileID: -4277904636652643227, guid: 83ca976f5f4aa4bb0ad0ffc4aa86e242, type: 3}
+    tint: {r: 1, g: 1, b: 1, a: 1}
+  - displayName: ChessReference
+    boardSprite: {fileID: 3126791905082641082, guid: f7299cfb2824746438063ee5eb86a18e, type: 3}
+    tint: {r: 1, g: 1, b: 1, a: 1}
+  - displayName: ToxicFatal
+    boardSprite: {fileID: 9116116636982477166, guid: 36f64892c6ef24134b23ae85242fd626, type: 3}
+    tint: {r: 1, g: 1, b: 1, a: 1}
+  pieceSkins:
+  - displayName: Default
+    normalSprites:
+    - {fileID: -6720491306713488540, guid: 25f010423d6fd4bd2bc91b64b090196e, type: 3}
+    - {fileID: -8513009271459704470, guid: 25f010423d6fd4bd2bc91b64b090196e, type: 3}
+    - {fileID: -8461345490123234262, guid: 25f010423d6fd4bd2bc91b64b090196e, type: 3}
+    - {fileID: 7499547285784854502, guid: 25f010423d6fd4bd2bc91b64b090196e, type: 3}
+    - {fileID: -6471865487721740117, guid: 25f010423d6fd4bd2bc91b64b090196e, type: 3}
+    - {fileID: 7930689610763916022, guid: 25f010423d6fd4bd2bc91b64b090196e, type: 3}
+    - {fileID: 877950036581210592, guid: 25f010423d6fd4bd2bc91b64b090196e, type: 3}
+    - {fileID: -4064499679317373473, guid: 25f010423d6fd4bd2bc91b64b090196e, type: 3}
+    promotedRook: {fileID: -3588847630843085253, guid: b5cb36be38bc049e882a5a2565ac8922, type: 3}
+    promotedBishop: {fileID: -499202707343272940, guid: b5cb36be38bc049e882a5a2565ac8922, type: 3}
+    promotedSilver: {fileID: -7763360861283903130, guid: b5cb36be38bc049e882a5a2565ac8922, type: 3}
+    promotedKnight: {fileID: -1446123499170903549, guid: b5cb36be38bc049e882a5a2565ac8922, type: 3}
+    promotedLance: {fileID: 1914898165305603547, guid: b5cb36be38bc049e882a5a2565ac8922, type: 3}
+    promotedPawn: {fileID: 6583722439303156708, guid: b5cb36be38bc049e882a5a2565ac8922, type: 3}
+  - displayName: Cat
+    normalSprites:
+    - {fileID: 7813095509282374906, guid: 2fd8802af78b04c959016fe0a096c9e7, type: 3}
+    - {fileID: -5356589223779918072, guid: 2fd8802af78b04c959016fe0a096c9e7, type: 3}
+    - {fileID: 9198037551263296907, guid: 2fd8802af78b04c959016fe0a096c9e7, type: 3}
+    - {fileID: -2710371880412211651, guid: 2fd8802af78b04c959016fe0a096c9e7, type: 3}
+    - {fileID: 2193395411259121675, guid: 2fd8802af78b04c959016fe0a096c9e7, type: 3}
+    - {fileID: -7076089424216698382, guid: 2fd8802af78b04c959016fe0a096c9e7, type: 3}
+    - {fileID: 2578039755488343032, guid: 2fd8802af78b04c959016fe0a096c9e7, type: 3}
+    - {fileID: -8593436053871573182, guid: 2fd8802af78b04c959016fe0a096c9e7, type: 3}
+    promotedRook: {fileID: -4824422430993812360, guid: 2aa73c481f37249b287f4ce5bbcc1f81, type: 3}
+    promotedBishop: {fileID: -3739532083209002440, guid: 2aa73c481f37249b287f4ce5bbcc1f81, type: 3}
+    promotedSilver: {fileID: -4391775817722951793, guid: 2aa73c481f37249b287f4ce5bbcc1f81, type: 3}
+    promotedKnight: {fileID: -6378454350012834293, guid: 2aa73c481f37249b287f4ce5bbcc1f81, type: 3}
+    promotedLance: {fileID: -2195248102428350486, guid: 2aa73c481f37249b287f4ce5bbcc1f81, type: 3}
+    promotedPawn: {fileID: -4209179026298868255, guid: 2aa73c481f37249b287f4ce5bbcc1f81, type: 3}
+  - displayName: Shogi Original
+    normalSprites:
+    - {fileID: 1013175975900682594, guid: 6da1953b9bdad4bbab3b0d11164fe5b8, type: 3}
+    - {fileID: -3372847010030870111, guid: 6da1953b9bdad4bbab3b0d11164fe5b8, type: 3}
+    - {fileID: 1701152255157186018, guid: 6da1953b9bdad4bbab3b0d11164fe5b8, type: 3}
+    - {fileID: 3853583080251931754, guid: 6da1953b9bdad4bbab3b0d11164fe5b8, type: 3}
+    - {fileID: -1510413193368442657, guid: 6da1953b9bdad4bbab3b0d11164fe5b8, type: 3}
+    - {fileID: -501326517744510691, guid: 6da1953b9bdad4bbab3b0d11164fe5b8, type: 3}
+    - {fileID: 7800141930696043362, guid: 6da1953b9bdad4bbab3b0d11164fe5b8, type: 3}
+    - {fileID: -4645054848978600389, guid: 6da1953b9bdad4bbab3b0d11164fe5b8, type: 3}
+    promotedRook: {fileID: 945996221775171973, guid: 776bcb56e300e49cc82a5ef675965a7b, type: 3}
+    promotedBishop: {fileID: 2940539783431168028, guid: 776bcb56e300e49cc82a5ef675965a7b, type: 3}
+    promotedSilver: {fileID: 5438600634727132421, guid: 776bcb56e300e49cc82a5ef675965a7b, type: 3}
+    promotedKnight: {fileID: -7800727990279293270, guid: 776bcb56e300e49cc82a5ef675965a7b, type: 3}
+    promotedLance: {fileID: -5787769336120386913, guid: 776bcb56e300e49cc82a5ef675965a7b, type: 3}
+    promotedPawn: {fileID: -172107159788259905, guid: 776bcb56e300e49cc82a5ef675965a7b, type: 3}
