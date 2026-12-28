@@ -12,10 +12,12 @@ namespace Shogi.UI
         [Header("Sente (Dưới)")]
         [SerializeField] private TextMeshProUGUI senteTimeText;
         [SerializeField] private Image senteTimerFrame;
+        [SerializeField] private SpriteFrameAnimator senteHourglassAnim;
 
         [Header("Gote (Trên)")]
         [SerializeField] private TextMeshProUGUI goteTimeText;
         [SerializeField] private Image goteTimerFrame;
+        [SerializeField] private SpriteFrameAnimator goteHourglassAnim;
 
         [Header("UI_TimerBox Sprites (Tùy chọn)")]
         [SerializeField] private Sprite activeFrameSprite;
@@ -33,6 +35,7 @@ namespace Shogi.UI
         private bool senteInByoyomi;
         private bool goteInByoyomi;
         private bool suppressNextReset = false;
+
         public ClockSnapshot GetClockSnapshot()
         {
             return new ClockSnapshot
@@ -55,7 +58,6 @@ namespace Shogi.UI
             senteInByoyomi = snap.SenteInByoyomi;
             goteInByoyomi = snap.GoteInByoyomi;
 
-            // Trừ thời gian đã trôi qua trong lúc rời sang Menu
             if (elapsedSeconds > 0f)
             {
                 if (activeSide == PlayerSide.Sente)
@@ -126,10 +128,18 @@ namespace Shogi.UI
         private void Update()
         {
             if (gameManager == null) return;
-            if (gameManager.State != GameState.Playing && gameManager.State != GameState.WaitingForPromotion)
+            bool isClockRunning = gameManager.State == GameState.Playing || gameManager.State == GameState.WaitingForPromotion;
+            if (!isClockRunning)
+            {
+                senteHourglassAnim?.SetPlaying(false);
+                goteHourglassAnim?.SetPlaying(false);
                 return;
+            }
 
             bool isSente = gameManager.CurrentTurn == PlayerSide.Sente;
+            senteHourglassAnim?.SetPlaying(isSente);
+            goteHourglassAnim?.SetPlaying(!isSente);
+
             if (isSente)
                 TickSide(PlayerSide.Sente, ref senteRemaining, ref senteByoyomiLeft, ref senteInByoyomi);
             else
@@ -170,7 +180,6 @@ namespace Shogi.UI
 
         private void HandleTurnChanged(PlayerSide activeSide)
         {
-            // Mỗi lượt mới, nếu bên đó đang ở Byoyomi thì reset lại đồng hồ đếm giây/nước
             if (activeSide == PlayerSide.Sente && senteInByoyomi)
                 senteByoyomiLeft = GameConfig.ByoyomiSeconds;
             else if (activeSide == PlayerSide.Gote && goteInByoyomi)
@@ -178,6 +187,8 @@ namespace Shogi.UI
 
             SetFrameActive(senteTimerFrame, activeSide == PlayerSide.Sente);
             SetFrameActive(goteTimerFrame, activeSide == PlayerSide.Gote);
+            senteHourglassAnim?.SetPlaying(activeSide == PlayerSide.Sente);
+            goteHourglassAnim?.SetPlaying(activeSide == PlayerSide.Gote);
             RefreshDisplay();
         }
 

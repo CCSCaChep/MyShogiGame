@@ -12,13 +12,11 @@ using Shogi.Core;
 namespace Shogi.UI
 {
     /// <summary>
-    /// Điều phối Menu chính 8 nút, các hộp thoại Modal, popup xác nhận ván mới cho Play & Local 2P,
-    /// cài đặt âm lượng BGM/SFX, độ sáng, Reset thống kê và cổng mở khóa Story Mode.
+    /// Điều phối Menu chính 8 nút, các hộp thoại Modal (hỗ trợ gom trong PanelList),
+    /// popup xác nhận ván mới cho Play & Local 2P, cài đặt BGM/SFX/Darkness, Reset thống kê và Story Mode.
     /// </summary>
     public sealed class MainMenuController : MonoBehaviour
     {
-        private const string BrightnessPrefKey = "SHOGI_BRIGHTNESS_DIM";
-
         [Header("Scene Names")]
         [SerializeField] private string gameplaySceneName = "SampleScene";
         [SerializeField] private string storySceneName = "StoryShogiScene";
@@ -67,6 +65,7 @@ namespace Shogi.UI
         [SerializeField] private TextMeshProUGUI bgmValueText;
         [SerializeField] private TextMeshProUGUI sfxValueText;
         [SerializeField] private Slider brightnessSlider;
+        [SerializeField] private TextMeshProUGUI brightnessValueText;
         [SerializeField] private Image brightnessOverlay;
 
         private readonly ISaveRepository saveRepository = new PlayerPrefsSaveRepository();
@@ -111,28 +110,28 @@ namespace Shogi.UI
             if (bgmSlider != null)
             {
                 bgmSlider.SetValueWithoutNotify(GameConfig.BgmVolume);
-                RefreshPercentText(bgmValueText, GameConfig.BgmVolume);
+                RefreshPercentText(bgmValueText, GameConfig.BgmVolume, muteAtZero: true);
                 bgmSlider.onValueChanged.AddListener(val =>
                 {
                     GameConfig.BgmVolume = val;
-                    RefreshPercentText(bgmValueText, val);
+                    RefreshPercentText(bgmValueText, val, muteAtZero: true);
                 });
             }
 
             if (sfxSlider != null)
             {
                 sfxSlider.SetValueWithoutNotify(GameConfig.SfxVolume);
-                RefreshPercentText(sfxValueText, GameConfig.SfxVolume);
+                RefreshPercentText(sfxValueText, GameConfig.SfxVolume, muteAtZero: true);
                 sfxSlider.onValueChanged.AddListener(val =>
                 {
                     GameConfig.SfxVolume = val;
-                    RefreshPercentText(sfxValueText, val);
+                    RefreshPercentText(sfxValueText, val, muteAtZero: true);
                 });
             }
 
             if (brightnessSlider != null)
             {
-                float savedDim = PlayerPrefs.GetFloat(BrightnessPrefKey, 0f);
+                float savedDim = PlayerPrefs.GetFloat(BrightnessOverlaySync.PrefKey, 0f);
                 brightnessSlider.SetValueWithoutNotify(savedDim);
                 ApplyBrightness(savedDim);
                 brightnessSlider.onValueChanged.AddListener(ApplyBrightness);
@@ -149,18 +148,20 @@ namespace Shogi.UI
                 continueButtonText.color = hasSave ? continueEnabledColor : continueDisabledColor;
         }
 
-        private void RefreshPercentText(TextMeshProUGUI targetText, float value)
+        private void RefreshPercentText(TextMeshProUGUI targetText, float value, bool muteAtZero)
         {
             if (targetText == null) return;
             int percent = Mathf.RoundToInt(Mathf.Clamp01(value) * 100f);
-            targetText.text = percent <= 0 ? "MUTED" : $"{percent}%";
+            targetText.text = (muteAtZero && percent <= 0) ? "MUTED" : $"{percent}%";
         }
 
         private void ApplyBrightness(float dimValue)
         {
             dimValue = Mathf.Clamp01(dimValue);
-            PlayerPrefs.SetFloat(BrightnessPrefKey, dimValue);
+            PlayerPrefs.SetFloat(BrightnessOverlaySync.PrefKey, dimValue);
             PlayerPrefs.Save();
+
+            RefreshPercentText(brightnessValueText, dimValue, muteAtZero: false);
 
             if (brightnessOverlay != null)
                 brightnessOverlay.color = new Color(0f, 0f, 0f, dimValue * 0.6f);
@@ -242,8 +243,18 @@ namespace Shogi.UI
                 modalBackdrop.SetActive(true);
                 modalBackdrop.transform.SetAsLastSibling();
             }
+
+            // Nếu panel nằm trong PanelList thì đẩy cả PanelList lên TRÊN ModalBackdrop
+            Transform panelParent = target.transform.parent;
+            if (panelParent != null && modalBackdrop != null && panelParent != modalBackdrop.transform.parent)
+                panelParent.SetAsLastSibling();
+
             target.SetActive(true);
             target.transform.SetAsLastSibling();
+
+            // Giữ BrightnessOverlay luôn ở lớp trên cùng để chỉnh độ tối phủ đều cả các bảng
+            if (brightnessOverlay != null)
+                brightnessOverlay.transform.SetAsLastSibling();
         }
 
         private void CloseAllSubPanels()
